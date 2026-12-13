@@ -1,0 +1,242 @@
+/* Значения по умолчанию до прихода темы из Rust (тёмный M3 baseline). */
+:root {
+  --md-sys-color-primary: #d0bcff;
+  --md-sys-color-on-primary: #381e72;
+  --md-sys-color-primary-container: #4f378b;
+  --md-sys-color-surface: #141218;
+  --md-sys-color-surface-container-high: #2b2930;
+  --md-sys-color-on-surface: #e6e0e9;
+  --md-sys-color-on-surface-variant: #cac4d0;
+  --md-sys-color-outline: #938f99;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+
+/* Окно прозрачное: рисуем только остров. */
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+.bar {
+  position: fixed;
+  inset: 4px 8px;                  /* 4px сверху/снизу, 8px по бокам (см. BAR_MARGIN_Y в lib.rs) */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr; /* центр остаётся по центру экрана */
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline) 25%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface) 86%, transparent);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+  transition: background 0.6s var(--ease-out), border-color 0.6s var(--ease-out);
+}
+
+.zone { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.left { justify-content: flex-start; }
+.center {
+  justify-content: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.2s var(--ease-out), transform 0.15s var(--ease-out);
+}
+.center:hover { background: var(--md-sys-color-surface-container-high); }
+.center:active { transform: scale(0.98); }
+.center:focus-visible { outline: 1px solid var(--md-sys-color-primary); }
+.right { justify-content: flex-end; gap: 14px; }
+
+/* Время + погода: группа по центру экрана */
+.mid { display: flex; align-items: center; gap: 4px; }
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.2s var(--ease-out), transform 0.15s var(--ease-out);
+}
+.weather:hover { background: var(--md-sys-color-surface-container-high); }
+.weather:active { transform: scale(0.97); }
+.weather[hidden] { display: none; }
+.w-icon { display: grid; place-items: center; width: 22px; height: 22px; }
+.w-icon:empty { display: none; }
+.w-temp { font-size: 13px; font-weight: 600; }
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  transition: background 0.25s var(--ease-out), color 0.25s var(--ease-out);
+}
+.icon-btn:hover {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+.icon-btn:active { transform: scale(0.94); }
+.logo { color: var(--md-sys-color-primary); }
+
+.time {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+.date {
+  color: var(--md-sys-color-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Трей: сеть, громкость, батарея */
+.tray { display: flex; align-items: center; gap: 2px; color: var(--md-sys-color-on-surface-variant); }
+.tray-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+}
+button.tray-item { cursor: pointer; transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out); }
+button.tray-item:hover { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
+.tray-item[hidden] { display: none; }
+.tray-more { width: 24px; }
+.tray-item.dim { opacity: 0.5; }
+.tray-item.low { color: var(--md-sys-color-error, #f2b8b5); }
+
+.stat { display: flex; align-items: center; gap: 6px; }
+.stat .k { color: var(--md-sys-color-on-surface-variant); font-size: 11px; }
+.stat .v {
+  min-width: 4ch;          /* фиксированная ширина — цифры не «дёргаются» */
+  text-align: right;
+}
+.meter {
+  display: block;
+  width: 34px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--md-sys-color-outline) 30%, transparent);
+  overflow: hidden;
+}
+.meter b {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 2px;
+  background: var(--md-sys-color-primary);
+  transition: width 0.6s var(--ease-out);
+}
+
+/* Индикатор раскладки: кнопка-«таблетка» фиксированной ширины, чтобы RU/ENG не двигали соседей. */
+.chip {
+  min-width: 42px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline) 30%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+}
+.chip:hover {
+  background: var(--md-sys-color-surface-container-high);
+  border-color: var(--md-sys-color-primary);
+}
+.chip:active { transform: scale(0.96); }
+
+/* Музыка в левой зоне бара */
+.music { display: flex; align-items: center; gap: 2px; min-width: 0; margin-left: 4px; }
+.music[hidden] { display: none; }
+.m-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 260px;
+  height: 32px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s var(--ease-out);
+}
+.m-main:hover { background: var(--md-sys-color-surface-container-high); }
+.m-art { position: relative; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; overflow: hidden; background: var(--md-sys-color-surface-container-high); }
+.m-art img { width: 100%; height: 100%; object-fit: cover; }
+.m-art img[hidden] { display: none; }
+.m-ph { font-size: 13px; color: var(--md-sys-color-on-surface-variant); }
+.m-ph[hidden] { display: none; }
+.eq { position: absolute; inset: auto 0 0 0; display: none; justify-content: center; align-items: flex-end; gap: 2px; height: 12px; padding-bottom: 2px; background: linear-gradient(transparent, rgb(0 0 0 / 0.55)); }
+.eq b { width: 2px; height: 3px; border-radius: 1px; background: #fff; animation: eq 0.9s ease-in-out infinite; }
+.eq b:nth-child(2) { animation-delay: 0.25s; }
+.eq b:nth-child(3) { animation-delay: 0.5s; }
+.music.playing .eq { display: flex; }
+@keyframes eq { 0%, 100% { height: 2px; } 50% { height: 9px; } }
+.m-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; width: 170px; line-height: 1.15; }
+.m-line { display: block; overflow: hidden; white-space: nowrap; }
+.m-title, .m-sub { display: inline-block; white-space: nowrap; }
+.m-title { font-size: 12px; font-weight: 600; }
+.m-sub { font-size: 11px; color: var(--md-sys-color-on-surface-variant); }
+.m-sub.lyric { color: var(--md-sys-color-primary); }
+.scroll { animation: m-scroll var(--dur, 10s) ease-in-out infinite alternate; }
+@keyframes m-scroll { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--shift)); } }
+.m-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+.m-btn:hover { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
+.music.idle .m-art, .music.idle .m-text { opacity: 0.6; }
+.music.idle .m-btn { opacity: 0.45; }

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Music</title>
+    <link rel="stylesheet" href="/src/music.css" />
+    <script type="module" src="/src/music.ts" defer></script>
+  </head>
+
+  <body>
+    <main class="panel" id="panel">
+      <div class="bg" id="bg"></div>
+
+      <!-- Слева: пластинка, трек, управление, настройки -->
+      <aside class="side">
+        <div class="cover" id="cover"><span class="ph">♪</span></div>
+
+        <div class="meta">
+          <div class="title" id="title">Ничего не играет</div>
+          <div class="artist" id="artist"></div>
+          <div class="src" id="src"></div>
+        </div>
+
+        <section class="progress">
+          <span class="t mono" id="t-now">0:00</span>
+          <div class="seek" id="seek"><i id="seek-fill"></i></div>
+          <span class="t mono" id="t-total">0:00</span>
+        </section>
+
+        <section class="controls">
+          <button class="c" id="prev" aria-label="Предыдущий"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+          <button class="c big" id="play" aria-label="Пауза / играть"></button>
+          <button class="c" id="next" aria-label="Следующий"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l10.5 7L4 19z"/></svg></button>
+        </section>
+
+        <div class="seg" id="styles" role="group" aria-label="Стиль текста">
+          <button data-style="karaoke" title="Крупные строки по центру, текущая подсвечена">Караоке</button>
+          <button data-style="list" title="Весь текст списком">Список</button>
+          <button data-style="single" title="Только текущая строка">Строка</button>
+          <button data-style="subs" title="Две строки, как субтитры">Субтитры</button>
+        </div>
+
+        <div class="seg fx" id="fx" role="group" aria-label="Анимация слов">
+          <button data-fx="sweep" title="Слова заливаются цветом по мере чтения">Заливка</button>
+          <button data-fx="rainbow" title="Каждое слово заливается своим цветом">Радуга</button>
+          <button data-fx="neon" title="Заливка со свечением">Неон</button>
+          <button data-fx="wave" title="Заливка, читаемое слово подпрыгивает">Волна</button>
+          <button data-fx="none" title="Без анимации слов">Нет</button>
+        </div>
+
+        <div class="size-row">
+          <span class="lbl">Размер текста</span>
+          <div class="size">
+            <button id="size-down" title="Меньше текст">A−</button>
+            <button id="size-up" title="Больше текст">A+</button>
+          </div>
+        </div>
+
+        <label class="chk"><input type="checkbox" id="bar-line" /><span>Строка текста в баре</span></label>
+      </aside>
+
+      <!-- Справа: текст песни -->
+      <section class="lyrics" id="lyrics" data-style="karaoke">
+        <p class="note" id="note">Включите песню в SoundCloud</p>
+      </section>
+    </main>
+  </body>
+</html>

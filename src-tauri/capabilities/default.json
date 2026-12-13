@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the bar, control center and launcher windows",
+  "windows": [
+    "bar",
+    "control_center",
+    "launcher",
+    "dock",
+    "calendar",
+    "tray_popup",
+    "weather",
+    "music",
+    "clipboard"
+  ],
+  "permissions": [
+    "core:default",
+    "opener:default"
+  ]
+}

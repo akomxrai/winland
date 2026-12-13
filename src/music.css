@@ -1,0 +1,234 @@
+:root {
+  --md-sys-color-primary: #d0bcff;
+  --md-sys-color-on-primary: #381e72;
+  --md-sys-color-surface: #141218;
+  --md-sys-color-surface-container: #211f26;
+  --md-sys-color-surface-container-high: #2b2930;
+  --md-sys-color-on-surface: #e6e0e9;
+  --md-sys-color-on-surface-variant: #cac4d0;
+  --md-sys-color-outline: #938f99;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --ly-size: 20px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface);
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.panel {
+  position: fixed;
+  inset: 8px;
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+  padding: 20px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline) 25%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface) 95%, transparent);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+  animation: pop 0.25s var(--ease-out);
+}
+.panel > * { position: relative; z-index: 1; }
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Размытая обложка как фон. */
+.bg {
+  position: absolute !important;
+  inset: -40px;
+  z-index: 0 !important;
+  background-size: cover;
+  background-position: center;
+  filter: blur(50px) saturate(1.5);
+  opacity: 0.28;
+  transition: opacity 0.6s var(--ease-out);
+  pointer-events: none;
+}
+
+/* ---------- левая колонка ---------- */
+.side { flex: none; width: 280px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+
+/* Пластинка: круглая обложка с отверстием, крутится во время игры. */
+.cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 200px;
+  height: 200px;
+  margin: 2px auto 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: 0 0 0 4px rgb(0 0 0 / 0.35), 0 10px 28px rgb(0 0 0 / 0.5);
+}
+.cover img { width: 100%; height: 100%; object-fit: cover; animation: disc 9s linear infinite; animation-play-state: paused; }
+.panel.playing .cover img { animation-play-state: running; }
+.cover::after {
+  content: "";
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--md-sys-color-surface);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.12), inset 0 0 6px rgb(0 0 0 / 0.5);
+}
+.cover .ph { font-size: 56px; color: var(--md-sys-color-on-surface-variant); }
+@keyframes disc { to { transform: rotate(360deg); } }
+
+.meta { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; min-width: 0; }
+.title { font-size: 17px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.artist { max-width: 100%; color: var(--md-sys-color-on-surface-variant); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src { font-size: 11px; color: #ff7a1a; font-weight: 600; letter-spacing: 0.02em; }
+.src:empty { display: none; }
+
+.progress { display: flex; align-items: center; gap: 10px; }
+.t { width: 36px; font-size: 11px; color: var(--md-sys-color-on-surface-variant); }
+.t:last-child { text-align: right; }
+.seek { position: relative; flex: 1; height: 14px; display: flex; align-items: center; cursor: pointer; }
+.seek::before { content: ""; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--md-sys-color-outline) 30%, transparent); }
+.seek i { position: relative; display: block; height: 4px; width: 0; border-radius: 2px; background: var(--md-sys-color-primary); }
+.seek:hover i::after { content: ""; position: absolute; right: -5px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--md-sys-color-primary); }
+
+.controls { display: flex; justify-content: center; align-items: center; gap: 18px; }
+.c {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+  transition: background 0.2s var(--ease-out), transform 0.15s var(--ease-out);
+}
+.c:hover { background: var(--md-sys-color-surface-container-high); }
+.c:active { transform: scale(0.92); }
+.c.big { width: 52px; height: 52px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.c.big:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 88%, white); }
+
+/* Стиль текста: четыре кнопки поровну в одну линию. */
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--md-sys-color-surface-container); }
+.seg.fx button { font-size: 11px; }
+.seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 28px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+.seg button:hover { background: var(--md-sys-color-surface-container-high); }
+.seg button.on { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 600; }
+
+.size-row { display: flex; align-items: center; justify-content: space-between; }
+.size-row .lbl { font-size: 12px; color: var(--md-sys-color-on-surface-variant); }
+.size { display: flex; gap: 2px; }
+.size button {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.size button:hover { background: var(--md-sys-color-surface-container-high); }
+
+.chk { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--md-sys-color-on-surface-variant); cursor: pointer; }
+.chk input { accent-color: var(--md-sys-color-primary); margin: 0; }
+
+/* ---------- правая колонка: текст ---------- */
+.lyrics {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 6px 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 70%, transparent);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 8%, #000 92%, transparent 100%);
+}
+.lyrics::-webkit-scrollbar { display: none; }
+.note { margin: 0; padding: 40% 16px 0; text-align: center; color: var(--md-sys-color-on-surface-variant); }
+.ln {
+  margin: 0;
+  padding: 6px 16px;
+  font-size: var(--ly-size);
+  line-height: 1.35;
+  font-weight: 700;
+  transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out), color 0.35s var(--ease-out), filter 0.35s;
+}
+.ln.blank { min-height: 0.8em; }
+.ln.plain { font-weight: 500; font-size: calc(var(--ly-size) * 0.8); opacity: 0.85; }
+
+/* Караоке: по центру, текущая яркая, остальные тусклые. */
+[data-style="karaoke"] { padding: 40% 4px; }
+[data-style="karaoke"] .ln { text-align: center; opacity: 0.32; transform: scale(0.9); filter: blur(0.6px); }
+[data-style="karaoke"] .ln.near { opacity: 0.55; filter: none; }
+[data-style="karaoke"] .ln.cur { opacity: 1; transform: scale(1.04); filter: none; color: var(--md-sys-color-on-surface); text-shadow: 0 0 22px color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent); }
+
+/* Список: слева, весь текст, текущая строка цветом. */
+[data-style="list"] .ln { opacity: 0.5; font-weight: 600; font-size: calc(var(--ly-size) * 0.85); }
+[data-style="list"] .ln.cur { opacity: 1; color: var(--md-sys-color-primary); }
+
+/* Одна строка: только текущая, крупно. */
+[data-style="single"] { display: grid; place-items: center; mask-image: none; }
+[data-style="single"] .ln { display: none; text-align: center; }
+[data-style="single"] .ln.cur { display: block; font-size: calc(var(--ly-size) * 1.6); animation: line 0.4s var(--ease-out); }
+@keyframes line { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Субтитры: текущая и следующая строки внизу, как в кино. */
+[data-style="subs"] { display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 18px; mask-image: none; }
+[data-style="subs"] .ln { display: none; text-align: center; }
+[data-style="subs"] .ln.cur, [data-style="subs"] .ln.next { display: block; }
+[data-style="subs"] .ln.cur { font-size: calc(var(--ly-size) * 1.2); background: rgb(0 0 0 / 0.55); border-radius: 8px; margin: 0 auto 6px; width: fit-content; max-width: 100%; animation: line 0.3s var(--ease-out); }
+[data-style="subs"] .ln.next { opacity: 0.5; font-size: calc(var(--ly-size) * 0.9); }
+
+/* ---------- заливка слов ---------- */
+.w {
+  --p: 0;
+  --fill: var(--md-sys-color-primary);
+  --dim: color-mix(in srgb, var(--md-sys-color-on-surface) 55%, transparent);
+  display: inline-block;
+  color: transparent;
+  background-image: linear-gradient(90deg, var(--fill) 0, var(--fill) calc(var(--p) * 120% - 20%), var(--dim) calc(var(--p) * 120%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition: transform 0.25s var(--ease-out), filter 0.25s;
+}
+.ln.done .w { --p: 1; }
+.ln:not(.cur):not(.done) .w { --p: 0; }
+
+[data-fx="sweep"] .w { --fill: var(--md-sys-color-primary); }
+[data-fx="rainbow"] .w { --fill: hsl(var(--h) 95% 72%); }
+[data-fx="neon"] .w { --fill: #fff; --dim: color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent); filter: drop-shadow(0 0 calc(var(--p) * 7px) var(--md-sys-color-primary)); }
+[data-fx="wave"] .w { --fill: var(--md-sys-color-primary); }
+[data-fx="wave"] .w.act { transform: translateY(-3px) scale(1.14); }
+[data-fx="none"] .w { color: inherit; background: none; }
+[data-fx="none"] .ln.cur .w { color: var(--md-sys-color-on-surface); }
+
+/* Прошедшие строки не должны гореть ярче будущих в списке и субтитрах. */
+[data-style="list"] .ln.done .w { --fill: color-mix(in srgb, var(--md-sys-color-primary) 70%, transparent); }

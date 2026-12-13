@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calendar</title>
+    <link rel="stylesheet" href="/src/calendar.css" />
+    <script type="module" src="/src/calendar.ts" defer></script>
+  </head>
+
+  <body>
+    <main class="panel" id="panel">
+      <header class="head">
+        <button class="nav" id="prev" aria-label="Предыдущий месяц">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg>
+        </button>
+        <button class="title" id="title" title="Вернуться к сегодняшнему месяцу"></button>
+        <button class="nav" id="next" aria-label="Следующий месяц">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+        </button>
+      </header>
+
+      <div class="grid weekdays" id="weekdays"></div>
+      <div class="grid days" id="days"></div>
+
+      <footer class="foot">
+        <span class="today-label mono" id="today-label"></span>
+        <button class="today-btn" id="today">Сегодня</button>
+      </footer>
+    </main>
+  </body>
+</html>

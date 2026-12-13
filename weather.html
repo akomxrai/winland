@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weather</title>
+    <link rel="stylesheet" href="/src/weather.css" />
+    <script type="module" src="/src/weather-popup.ts" defer></script>
+  </head>
+
+  <body>
+    <main class="panel" id="panel">
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input id="q" type="text" placeholder="Найти город…" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="results" id="results" hidden></div>
+
+      <div class="view" id="view">
+        <section class="hero" id="hero">
+          <div class="hero-top">
+            <div class="hero-text">
+              <div class="city" id="city">—</div>
+              <div class="cond" id="cond"></div>
+            </div>
+            <div class="hero-icon" id="hero-icon"></div>
+          </div>
+          <div class="temp mono" id="temp">--°</div>
+          <div class="range mono" id="range"></div>
+        </section>
+
+        <section class="stats">
+          <div class="stat"><span class="k">Ощущается</span><span class="v mono" id="feels">--</span></div>
+          <div class="stat"><span class="k">Ветер</span><span class="v mono" id="wind">--</span></div>
+          <div class="stat"><span class="k">Влажность</span><span class="v mono" id="hum">--</span></div>
+        </section>
+
+        <section class="hourly" id="hourly"></section>
+        <section class="daily" id="daily"></section>
+      </div>
+      <p class="status" id="status" hidden></p>
+    </main>
+  </body>
+</html>

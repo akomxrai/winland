@@ -1,0 +1,70 @@
+:root {
+  --md-sys-color-primary: #d0bcff;
+  --md-sys-color-surface: #141218;
+  --md-sys-color-surface-container-high: #2b2930;
+  --md-sys-color-on-surface: #e6e0e9;
+  --md-sys-color-on-surface-variant: #cac4d0;
+  --md-sys-color-outline: #938f99;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Размер панели определяется содержимым; окно подгоняется под него из tray-popup.ts. */
+.panel {
+  position: fixed;
+  left: 8px;
+  top: 8px;
+  width: max-content;
+  max-width: 292px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline) 25%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface) 92%, transparent);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.45);
+  animation: pop 0.22s var(--ease-out);
+}
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, 32px); gap: 2px; justify-content: start; max-width: 276px; }
+.grid:empty { display: none; }
+.ti {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s var(--ease-out), transform 0.15s var(--ease-out);
+}
+.ti:hover { background: var(--md-sys-color-surface-container-high); }
+.ti:active { transform: scale(0.94); }
+.ti img { width: 16px; height: 16px; image-rendering: auto; pointer-events: none; }
+
+.empty {
+  margin: 0;
+  max-width: 260px;
+  padding: 4px 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.empty[hidden] { display: none; }

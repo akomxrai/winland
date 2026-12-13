@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Launcher</title>
+    <link rel="stylesheet" href="/src/launcher.css" />
+    <script type="module" src="/src/launcher.ts" defer></script>
+  </head>
+
+  <body>
+    <main class="panel" id="panel">
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="m16 16 4.5 4.5" />
+        </svg>
+        <input id="q" type="text" placeholder="Приложение или выражение: 125 * 4" autocomplete="off" spellcheck="false" />
+        <kbd>Esc</kbd>
+      </div>
+
+      <ul class="results" id="results" role="listbox"></ul>
+      <p class="empty" id="empty" hidden>Ничего не найдено</p>
+    </main>
+  </body>
+</html>
