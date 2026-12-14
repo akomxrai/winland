@@ -34,7 +34,7 @@ Built with **Tauri v2** (Rust + vanilla TypeScript). Winland hides the stock Win
 
 Full step-by-step guide: **[INSTALL.md](INSTALL.md)** (dependencies, install, update, uninstall, troubleshooting).
 
-In short:
+In short (install Git, Node.js and Rust first, see [INSTALL.md](INSTALL.md); reopen PowerShell afterwards):
 
 ```powershell
 git clone https://github.com/akomxrai/winland.git

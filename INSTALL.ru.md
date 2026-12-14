@@ -47,13 +47,15 @@ cargo --version
 
 Все четыре команды должны напечатать версию. Если `npm` не найден, добавьте `C:\Program Files\nodejs` в PATH или переустановите Node.js.
 
-> Совет: держите проект не на системном диске. Папка `src-tauri\target` после сборки весит несколько гигабайт, например `E:\Projects\winland`.
+> Совет: по возможности держите проект не на системном диске. Папка `src-tauri\target` после сборки весит несколько гигабайт. Подойдёт любая папка, например `D:\Projects`.
 
 ## 2. Быстрая установка
 
+Сначала поставьте всё из раздела 1 и откройте PowerShell заново. Затем перейдите в папку, где хотите хранить проект (например, `cd $HOME\Documents`), и выполняйте команды по одной:
+
 ```powershell
-git clone https://github.com/akomxrai/winland.git E:\Projects\winland
-cd E:\Projects\winland
+git clone https://github.com/akomxrai/winland.git
+cd winland
 npm install
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
@@ -87,7 +89,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ## 5. Обновление
 
 ```powershell
-cd E:\Projects\winland
+cd путь\к\winland   # папка, в которую клонировали
 git pull
 npm install
 powershell -ExecutionPolicy Bypass -File .\install.ps1

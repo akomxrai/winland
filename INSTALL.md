@@ -47,13 +47,15 @@ cargo --version
 
 All four must print a version. If `npm` is not found, add `C:\Program Files\nodejs` to PATH or reinstall Node.js.
 
-> Tip: keep the project off your system drive. `src-tauri\target` grows to several gigabytes after a build, e.g. use `E:\Projects\winland`.
+> Tip: keep the project off your system drive if you can. `src-tauri\target` grows to several gigabytes after a build. Any folder works, for example `D:\Projects`.
 
 ## 2. Quick install
 
+Install everything from section 1 first and reopen PowerShell. Then open PowerShell in the folder where you want the project (`cd` to it, e.g. `cd $HOME\Documents`) and run the commands one by one:
+
 ```powershell
-git clone https://github.com/akomxrai/winland.git E:\Projects\winland
-cd E:\Projects\winland
+git clone https://github.com/akomxrai/winland.git
+cd winland
 npm install
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
@@ -87,7 +89,7 @@ To change the launcher shortcut, use the "Open launcher" row at the bottom of th
 ## 5. Updating
 
 ```powershell
-cd E:\Projects\winland
+cd path\to\winland   # the folder you cloned into
 git pull
 npm install
 powershell -ExecutionPolicy Bypass -File .\install.ps1

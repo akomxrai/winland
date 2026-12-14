@@ -38,7 +38,7 @@
 
 Подробный пошаговый гайд: **[INSTALL.ru.md](INSTALL.ru.md)** (зависимости, установка, обновление, удаление, решение проблем).
 
-Коротко:
+Коротко (сначала поставьте Git, Node.js и Rust, см. [INSTALL.ru.md](INSTALL.ru.md); после установки откройте PowerShell заново):
 
 ```powershell
 git clone https://github.com/akomxrai/winland.git
