@@ -78,6 +78,11 @@ async function load(force = false) {
     setStatus(`Не удалось прочитать город: ${String(e)}`);
     return;
   }
+  if (!state.city.name) {
+    $("city").textContent = "Город не выбран";
+    setStatus("Найдите свой город в поиске выше");
+    return;
+  }
   const sameCity = weather && $("city").textContent === state.city.name;
   if (!force && sameCity && Date.now() - loadedAt < 5 * 60_000) return;
 

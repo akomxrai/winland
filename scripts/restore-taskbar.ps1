@@ -1,7 +1,7 @@
 # Аварийное восстановление системной панели задач Windows.
 # Нужно, если оболочку убили жёстко (диспетчер задач, kill при пересборке `tauri dev`)
 # и панель осталась скрытой. Запуск:
-#   powershell -ExecutionPolicy Bypass -File .\restore-taskbar.ps1
+#   powershell -ExecutionPolicy Bypass -File .\scripts\restore-taskbar.ps1
 # Если и это недоступно: Ctrl+Shift+Esc -> Файл -> Запустить новую задачу -> explorer.exe
 
 Add-Type -Name Win -Namespace Shell -MemberDefinition @'

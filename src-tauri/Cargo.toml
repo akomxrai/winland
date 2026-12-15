@@ -1,8 +1,8 @@
 [package]
 name = "winland"
-version = "0.1.0"
+version = "0.2.1"
 description = "Winland — экспериментальный проект: кастомизация Windows 10/11 в духе Linux-десктопа"
-authors = ["you"]
+authors = ["Winland contributors"]
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -78,6 +78,10 @@ windows = { version = "0.62", features = [
     # История буфера обмена
     "Win32_System_DataExchange",
     "Win32_System_ProcessStatus",
+    # Простой пользователя (GetLastInputInfo + GetTickCount) для питомца
+    "Win32_System_SystemInformation",
+    # Типы EXCEPTION_POINTERS и SetUnhandledExceptionFilter (журнал падений)
+    "Win32_System_Kernel",
 ] }
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
@@ -85,5 +89,5 @@ windows = { version = "0.62", features = [
 codegen-units = 1
 lto = true
 opt-level = 3
-panic = "abort"
-strip = true
+# Символы оставляем: иначе трассировка в crash.log нечитаема.
+strip = "debuginfo"

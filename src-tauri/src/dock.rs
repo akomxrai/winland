@@ -84,19 +84,19 @@ impl Dock {
 
     /// Пути закреплённых приложений (для отметки в лаунчере).
     pub fn pinned_paths(&self) -> Vec<String> {
-        self.pins.lock().unwrap().iter().map(|p| p.path.clone()).collect()
+        self.pins.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter().map(|p| p.path.clone()).collect()
     }
 
     fn save(&self) {
         if let Some(file) = &self.pins_file {
-            write_pins(file, &self.pins.lock().unwrap());
+            write_pins(file, &self.pins.lock().unwrap_or_else(std::sync::PoisonError::into_inner));
         }
     }
 
     /// Пересобирает ленту и шлёт событие `dock`, если что-то изменилось.
     pub fn refresh(&self, app: &AppHandle) -> Vec<DockItem> {
-        let pins = self.pins.lock().unwrap().clone();
-        let mut live = self.live.lock().unwrap();
+        let pins = self.pins.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+        let mut live = self.live.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
 
         let wins = collect_windows(&mut live.exe_cache);
         let active = active_window();
@@ -114,10 +114,30 @@ impl Dock {
         items
     }
 
+    /// Окна одного элемента дока (для предпросмотра при наведении).
+    pub fn windows_of(&self, id: &str) -> Vec<WinInfo> {
+        let pins = self.pins.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+        let mut live = self.live.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let wins = collect_windows(&mut live.exe_cache);
+        let mut order = live.order.clone();
+        let hwnds: Vec<isize> = dock_model::build_items(&pins, &wins, active_window(), &mut order)
+            .into_iter()
+            .find(|(item, _)| item.id == id)
+            .map(|(_, h)| h)
+            .unwrap_or_default();
+        wins.into_iter().filter(|w| hwnds.contains(&w.hwnd)).collect()
+    }
+
+    /// Все окна приложений на экране (для раскладки окон).
+    pub fn all_windows(&self) -> Vec<WinInfo> {
+        let mut live = self.live.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        collect_windows(&mut live.exe_cache)
+    }
+
     /// PNG иконки в Base64 (с кэшем в памяти по пути).
     fn icon(&self, path: &str) -> Option<String> {
         let key = path.to_lowercase();
-        if let Some(hit) = self.icons.lock().unwrap().get(&key) {
+        if let Some(hit) = self.icons.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&key) {
             return hit.clone();
         }
         // Тяжёлая работа — вне блокировки.
@@ -127,7 +147,7 @@ impl Dock {
         if png.is_none() {
             // Файл недоступен (WindowsApps, защищённый процесс) — берём иконку у открытого окна этого приложения.
             let wins = {
-                let mut live = self.live.lock().unwrap();
+                let mut live = self.live.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                 collect_windows(&mut live.exe_cache)
             };
             let want = dock_model::file_name_lower(&resolved);
@@ -137,7 +157,7 @@ impl Dock {
             }
         }
         if cacheable {
-            self.icons.lock().unwrap().insert(key, png.clone());
+            self.icons.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(key, png.clone());
         }
         png
     }
@@ -371,7 +391,7 @@ fn active_window() -> isize {
 }
 
 pub fn spawn_poller(app: AppHandle) {
-    thread::spawn(move || {
+    crate::guard::supervise("dock-poller", move || {
         loop {
             let dock = app.state::<Dock>();
             dock.refresh(&app);
@@ -395,9 +415,9 @@ pub async fn dock_icon(dock: State<'_, Dock>, path: String) -> Result<Option<Str
 /// Клик по иконке: не запущено — запускаем; активно — сворачиваем; иначе разворачиваем и фокусируем.
 #[tauri::command]
 pub fn dock_activate(app: AppHandle, dock: State<Dock>, id: String) -> Result<(), String> {
-    let pins = dock.pins.lock().unwrap().clone();
+    let pins = dock.pins.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
     let (item, hwnds) = {
-        let mut live = dock.live.lock().unwrap();
+        let mut live = dock.live.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let wins = collect_windows(&mut live.exe_cache);
         let active = active_window();
         let mut order = live.order.clone();
@@ -455,7 +475,7 @@ pub fn dock_toggle_pin(
     path: String,
 ) -> Result<bool, String> {
     let now_pinned = {
-        let mut pins = dock.pins.lock().unwrap();
+        let mut pins = dock.pins.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         // Открепление: совпадение по пути (в т.ч. если закреплён ярлык этого exe).
         let exe_here = exe_of(&path);
         let found = pins.iter().position(|p| {

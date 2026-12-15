@@ -71,6 +71,8 @@ pub struct AppVolume {
     pub name: String,
     pub volume: f32,
     pub muted: bool,
+    /// Путь к exe (для иконки); у системных звуков нет.
+    pub path: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -102,6 +104,7 @@ unsafe fn endpoint_volume() -> Result<IAudioEndpointVolume, String> {
 
 struct Session {
     name: String,
+    path: Option<String>,
     volume: ISimpleAudioVolume,
 }
 
@@ -126,20 +129,21 @@ unsafe fn sessions() -> Result<Vec<Session>, String> {
                 continue;
             };
             let pid = ctl2.GetProcessId().unwrap_or(0);
-            out.push(Session { name: process_name(pid), volume });
+            let (name, path) = process_info(pid);
+            out.push(Session { name, path, volume });
         }
         Ok(out)
     }
 }
 
-/// `C:\...\chrome.exe` -> `chrome`; PID 0 -> «Системные звуки».
-fn process_name(pid: u32) -> String {
+/// `C:\...\chrome.exe` -> (`chrome`, путь к exe); PID 0 -> «Системные звуки» без пути.
+fn process_info(pid: u32) -> (String, Option<String>) {
     if pid == 0 {
-        return SYSTEM_SOUNDS.to_string();
+        return (SYSTEM_SOUNDS.to_string(), None);
     }
     unsafe {
         let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
-            return format!("PID {pid}");
+            return (format!("PID {pid}"), None);
         };
         let mut buf = [0u16; 520];
         let mut len = buf.len() as u32;
@@ -153,13 +157,14 @@ fn process_name(pid: u32) -> String {
         let _ = CloseHandle(handle);
 
         if !ok {
-            return format!("PID {pid}");
+            return (format!("PID {pid}"), None);
         }
         let path = String::from_utf16_lossy(&buf[..len as usize]);
-        Path::new(&path)
+        let name = Path::new(&path)
             .file_stem()
             .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or(path)
+            .unwrap_or_else(|| path.clone());
+        (name, Some(path))
     }
 }
 
@@ -170,11 +175,11 @@ fn list() -> Result<MixerState, String> {
         let master_muted = endpoint.GetMute().map_err(err)?.as_bool();
 
         // У одного приложения бывает несколько сессий/процессов — склеиваем по имени.
-        let mut grouped: BTreeMap<String, (f32, bool)> = BTreeMap::new();
+        let mut grouped: BTreeMap<String, (f32, bool, Option<String>)> = BTreeMap::new();
         for s in sessions()? {
             let volume = s.volume.GetMasterVolume().map_err(err)?;
             let muted = s.volume.GetMute().map_err(err)?.as_bool();
-            grouped.entry(s.name).or_insert((volume, muted));
+            grouped.entry(s.name).or_insert((volume, muted, s.path));
         }
 
         Ok(MixerState {
@@ -182,7 +187,7 @@ fn list() -> Result<MixerState, String> {
             master_muted,
             apps: grouped
                 .into_iter()
-                .map(|(name, (volume, muted))| AppVolume { name, volume, muted })
+                .map(|(name, (volume, muted, path))| AppVolume { name, volume, muted, path })
                 .collect(),
         })
     }
@@ -240,4 +245,25 @@ pub fn mixer_set_app_mute(
     muted: bool,
 ) -> Result<(), String> {
     worker.run(move || set_app(&name, None, Some(muted)))
+}
+
+/// PNG-иконка приложения (Base64) по пути к exe. Результат кэшируется на всё время работы.
+#[tauri::command]
+pub async fn mixer_icon(path: String) -> Option<String> {
+    use std::{
+        collections::HashMap,
+        sync::{Mutex, OnceLock},
+    };
+    static CACHE: OnceLock<Mutex<HashMap<String, Option<String>>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if !path.to_ascii_lowercase().ends_with(".exe") {
+        return None;
+    }
+    if let Some(hit) = cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&path) {
+        return hit.clone();
+    }
+    let p = path.clone();
+    let icon = tauri::async_runtime::spawn_blocking(move || crate::icons::png_base64(&p)).await.ok().flatten();
+    cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(path, icon.clone());
+    icon
 }

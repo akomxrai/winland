@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Настройки Winland</title>
+    <link rel="stylesheet" href="/src/settings.css" />
+    <script type="module" src="/src/settings.ts" defer></script>
+  </head>
+  <body>
+    <div class="win">
+      <aside class="side">
+        <div class="side-head"><h1>Настройки</h1></div>
+        <button class="nav" data-page="profile"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Профиль</span></button>
+        <button class="nav" data-page="general"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Общие</span></button>
+        <button class="nav" data-page="appearance"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2-.6-1.2.2-2.5 1.6-2.5H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3Z"/><circle cx="8" cy="11" r="1" fill="currentColor"/><circle cx="11" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="8" r="1" fill="currentColor"/></svg><span>Оформление</span></button>
+        <button class="nav" data-page="hotkeys"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span>Горячие клавиши</span></button>
+        <button class="nav" data-page="dashboard"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Дашборд</span></button>
+        <button class="nav" data-page="backup"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg><span>Копия и обновления</span></button>
+        <button class="nav" data-page="tools"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z"/></svg><span>Инструменты</span></button>
+        <button class="nav" data-page="about"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>О программе</span></button>
+      </aside>
+      <section class="content">
+        <div class="top">
+          <h2 id="page-title"></h2>
+          <button class="close" id="close" title="Закрыть (Esc)" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="upd" id="upd-banner" hidden>
+          <div class="upd-row">
+            <span id="upd-text"></span>
+            <div class="btns">
+              <button class="keybtn primary" id="upd-now">Обновить сейчас</button>
+              <button class="keybtn" id="upd-later">Позже</button>
+            </div>
+          </div>
+          <div class="upd-bar" id="upd-bar" hidden><i id="upd-fill"></i></div>
+        </div>
+        <div class="pages">
+      <div class="page" id="page-profile" hidden>
+        <section class="card profile">
+          <div class="p-head">
+            <div class="p-avatar" id="gh-avatar"><span id="gh-initial">A</span></div>
+            <div class="p-id">
+              <div class="p-name" id="gh-name">akomxrai</div>
+              <div class="p-login mono" id="gh-login">@akomxrai</div>
+              <div class="p-bio" id="gh-bio"></div>
+            </div>
+            <button class="keybtn" id="gh-open">Открыть на GitHub</button>
+          </div>
+          <div class="chips" id="gh-chips"></div>
+          <div class="stats" id="gh-stats">
+            <div class="stat"><b class="mono" id="st-repos">–</b><span>репозиториев</span></div>
+            <div class="stat"><b class="mono" id="st-followers">–</b><span>подписчиков</span></div>
+            <div class="stat"><b class="mono" id="st-following">–</b><span>подписок</span></div>
+            <div class="stat"><b class="mono" id="st-since">–</b><span>на GitHub с</span></div>
+          </div>
+        </section>
+        <h3 class="sub">Проект Winland</h3>
+        <section class="card group">
+          <div class="row-card">
+            <div class="text"><span class="name">Версия <span class="mono" id="pr-version">…</span></span><span class="hint" id="pr-line">Загрузка данных репозитория…</span></div>
+            <div class="btns">
+              <button class="keybtn" id="pr-repo">Репозиторий</button>
+              <button class="keybtn" id="pr-issue">Сообщить о проблеме</button>
+              <button class="keybtn" id="pr-releases">Релизы</button>
+            </div>
+          </div>
+        </section>
+        <h3 class="sub">Что изменилось в Winland</h3>
+        <section class="card group" id="gh-commits"><div class="row-card"><div class="text"><span class="hint">Загрузка…</span></div></div></section>
+        <h3 class="sub">Последние проекты</h3>
+        <section class="card group" id="gh-repos"><div class="row-card"><div class="text"><span class="hint">Загрузка…</span></div></div></section>
+        <p class="hint note" id="gh-status"></p>
+      </div>
+      <div class="page" id="page-tools" hidden>
+        <h3 class="sub first">Быстрый запуск</h3>
+        <section class="tools" id="tools-grid"></section>
+        <h3 class="sub">Проводник и тема Windows</h3>
+        <section class="card group">
+          <div class="row-card">
+            <div class="text"><span class="name">Тёмная тема Windows</span><span class="hint">Система и приложения; цвета Winland подстроятся сами</span></div>
+            <button class="switch" id="fx-dark" role="switch" aria-checked="false" aria-label="Тёмная тема Windows"></button>
+          </div>
+          <div class="row-card">
+            <div class="text"><span class="name">Расширения файлов</span><span class="hint">Показывать .exe, .png и т. д. в проводнике (F5 обновит открытые окна)</span></div>
+            <button class="switch" id="fx-file_ext" role="switch" aria-checked="false" aria-label="Показывать расширения файлов"></button>
+          </div>
+          <div class="row-card">
+            <div class="text"><span class="name">Скрытые файлы</span><span class="hint">Показывать скрытые файлы и папки</span></div>
+            <button class="switch" id="fx-hidden_files" role="switch" aria-checked="false" aria-label="Показывать скрытые файлы"></button>
+          </div>
+        </section>
+        <h3 class="sub">Данные Winland</h3>
+        <section class="card group">
+          <div class="row-card">
+            <div class="text"><span class="name">Папка с данными</span><span class="hint mono">%APPDATA%\winland</span></div>
+            <button class="keybtn" id="tool-data">Открыть</button>
+          </div>
+          <div class="row-card">
+            <div class="text"><span class="name">Журнал падений</span><span class="hint">Покажите его, если оболочка вылетала</span></div>
+            <button class="keybtn" id="tool-crash">Показать</button>
+          </div>
+        </section>
+      </div>
+      <div class="page" id="page-general" hidden>
+        <section class="card group">
+        <div class="row-card">
+          <div class="text">
+            <span class="name">Автоскрытие дока</span>
+            <span class="hint">Нижний док сворачивается в линию</span>
+          </div>
+          <button class="switch" id="sw-dock_autohide" data-key="dock_autohide" role="switch" aria-checked="true" aria-label="Автоскрытие дока"></button>
+        </div>
+        <div class="row-card">
+          <div class="text">
+            <span class="name">Режим игры</span>
+            <span class="hint">Прятать бары в полноэкранных играх</span>
+          </div>
+          <button class="switch" id="sw-game_mode" data-key="game_mode" role="switch" aria-checked="true" aria-label="Режим игры"></button>
+        </div>
+        <div class="row-card">
+          <div class="text">
+            <span class="name">Запуск с Windows</span>
+            <span class="hint">Автозапуск оболочки при входе</span>
+          </div>
+          <button class="switch" id="sw-autostart" data-key="autostart" role="switch" aria-checked="false" aria-label="Запуск с Windows"></button>
+        </div>
+        <div class="row-card">
+          <div class="text">
+            <span class="name">Панель задач Windows</span>
+            <span class="hint">Показать, если нужен трей или меню «Пуск»</span>
+          </div>
+          <button class="switch" id="taskbar-switch" role="switch" aria-checked="false" aria-label="Показать системную панель"></button>
+        </div>
+      </section>
+      </div>
+      <div class="page" id="page-appearance" hidden>
+        <section class="card accent">
+          <div class="acc-top">
+            <div class="acc-swatch" id="acc-swatch"></div>
+            <div class="text"><span class="name">Цвет акцента</span><span class="hint" id="acc-hint">Из обоев Windows</span></div>
+            <div class="seg" id="acc-mode">
+              <button class="seg-btn" data-mode="wall">Из обоев</button>
+              <button class="seg-btn" data-mode="custom">Свой цвет</button>
+            </div>
+          </div>
+          <div class="acc-body" id="acc-body">
+            <div class="acc-left">
+              <div class="sv" id="acc-sv"><i class="sv-dot" id="acc-svdot"></i></div>
+              <div class="hue" id="acc-hue"><i class="hue-dot" id="acc-huedot"></i></div>
+            </div>
+            <div class="acc-right">
+              <div class="rgb"><span class="mono">R</span><input type="range" min="0" max="255" id="acc-r" class="rgb-r" /><input type="number" min="0" max="255" id="acc-rn" class="num mono" /></div>
+              <div class="rgb"><span class="mono">G</span><input type="range" min="0" max="255" id="acc-g" class="rgb-g" /><input type="number" min="0" max="255" id="acc-gn" class="num mono" /></div>
+              <div class="rgb"><span class="mono">B</span><input type="range" min="0" max="255" id="acc-b" class="rgb-b" /><input type="number" min="0" max="255" id="acc-bn" class="num mono" /></div>
+              <div class="rgb"><span class="mono">#</span><input type="text" id="acc-hex" class="textfield mono hexf" maxlength="7" spellcheck="false" /></div>
+            </div>
+          </div>
+          <div class="acc-sub">Пресеты</div>
+          <div class="presets" id="acc-presets"></div>
+          <div class="acc-sub">Мои цвета <button class="mini" id="acc-save" title="Сохранить текущий цвет в свободную ячейку">＋ сохранить</button> <button class="mini" id="acc-clear" title="Очистить сохранённые цвета">очистить</button></div>
+          <div class="presets saved" id="acc-saved"></div>
+        </section>
+        <section class="card group">
+          <div class="row-card">
+            <div class="text"><span class="name">Анимации интерфейса Winland</span><span class="hint">Бар, док, всплывающие окна, предпросмотр и дашборд</span></div>
+            <div class="seg" id="motion-seg">
+              <button class="seg-btn" data-motion="normal">Обычные</button>
+              <button class="seg-btn" data-motion="fast">Быстрые</button>
+              <button class="seg-btn" data-motion="off">Выкл</button>
+            </div>
+          </div>
+          <div class="row-card">
+            <div class="text"><span class="name">Анимации окон Windows</span><span class="hint">Сворачивание и разворачивание окон</span></div>
+            <button class="switch" id="fx-animations" role="switch" aria-checked="true" aria-label="Анимации окон Windows"></button>
+          </div>
+          <div class="row-card">
+            <div class="text"><span class="name">Эффекты прозрачности Windows</span><span class="hint">Размытие фона в «Параметрах», проводнике и меню</span></div>
+            <button class="switch" id="fx-transparency" role="switch" aria-checked="true" aria-label="Эффекты прозрачности Windows"></button>
+          </div>
+        </section>
+      </div>
+      <div class="page" id="page-hotkeys" hidden>
+        <section class="card group">
+        <div class="row-card">
+          <div class="text">
+            <span class="name">Открыть лаунчер</span>
+            <span class="hint" id="hotkey-hint">Нажмите кнопку и введите сочетание клавиш</span>
+          </div>
+          <button class="keybtn" id="hotkey-btn" title="Нажмите, затем введите сочетание. Esc — отмена, Backspace — по умолчанию">Alt+Space</button>
+        </div>
+          <div id="hotkey-list"></div>
+          <div class="row-card"><div class="text"><span class="hint">Нажмите кнопку и введите сочетание. Esc — отмена, Backspace — вернуть по умолчанию. Нужен хотя бы один из Ctrl, Alt, Shift или Win.</span></div></div>
+        </section>
+      </div>
+      <div class="page" id="page-dashboard" hidden>
+        <section class="card group">
+        <div class="row-card">
+          <div class="text">
+            <span class="name">Обои-дашборд</span>
+            <span class="hint">Статистика на рабочем столе</span>
+          </div>
+          <button class="switch" id="dash-switch" role="switch" aria-checked="false" aria-label="Обои-дашборд"></button>
+        </div>
+        <div class="row-card">
+          <div class="text">
+            <span class="name">Расположение</span>
+            <span class="hint">Двигайте карточки мышью, потом «Готово»</span>
+          </div>
+          <button class="keybtn" id="dash-edit">Расставить</button>
+        </div>
+        <div class="row-card">
+          <div class="text"><span class="name">Время за ПК</span></div>
+          <button class="switch dash-card" data-card="time" role="switch" aria-checked="true" aria-label="Время за ПК"></button>
+        </div>
+        <div class="row-card">
+          <div class="text"><span class="name">Погода</span></div>
+          <button class="switch dash-card" data-card="weather" role="switch" aria-checked="true" aria-label="Погода"></button>
+        </div>
+        <div class="row-card">
+          <div class="text"><span class="name">GitHub</span><span class="hint">Ник для коммитов</span></div>
+          <input class="textfield" id="dash-github" type="text" maxlength="39" placeholder="ваш ник" spellcheck="false" />
+          <button class="switch dash-card" data-card="github" role="switch" aria-checked="true" aria-label="GitHub"></button>
+        </div>
+        <div class="row-card">
+          <div class="text"><span class="name">osu!</span><span class="hint">Ник игрока</span></div>
+          <input class="textfield" id="dash-osu" type="text" maxlength="15" placeholder="ник" spellcheck="false" />
+          <button class="switch dash-card" data-card="osu" role="switch" aria-checked="true" aria-label="osu!"></button>
+        </div>
+        <div class="row-card">
+          <div class="text"><span class="name">osu! Client ID</span><span class="hint">osu! → Настройки → OAuth → новое приложение (по желанию, точнее)</span></div>
+          <input class="textfield" id="dash-osu-id" type="text" maxlength="12" placeholder="12345" spellcheck="false" />
+        </div>
+        <div class="row-card">
+          <div class="text"><span class="name">osu! Client Secret</span></div>
+          <input class="textfield" id="dash-osu-secret" type="password" maxlength="64" placeholder="••••••" spellcheck="false" />
+        </div>
+      </section>
+      </div>
+      <div class="page" id="page-backup" hidden>
+        <section class="card group">
+        <div class="row-card">
+          <div class="text">
+            <span class="name">Резервная копия</span>
+            <span class="hint" id="backup-hint">Файл winland-backup.json на рабочем столе</span>
+          </div>
+          <div class="btns">
+            <button class="keybtn" id="backup-export">Экспорт</button>
+            <button class="keybtn" id="backup-import">Импорт</button>
+          </div>
+        </div>
+        <div class="row-card">
+          <div class="text">
+            <span class="name">Обновления</span>
+            <span class="hint" id="update-hint">Проверка новых версий на GitHub</span>
+          </div>
+          <div class="btns">
+            <button class="keybtn" id="update-open" hidden>Страница релиза</button>
+            <button class="keybtn primary" id="update-install" hidden>Установить</button>
+            <button class="keybtn" id="update-check">Проверить</button>
+          </div>
+        </div>
+        <div class="row-card">
+          <div class="text"><span class="name">Проверять обновления сами</span><span class="hint">При запуске и раз в несколько часов</span></div>
+          <button class="switch" id="auto-check" role="switch" aria-checked="true" aria-label="Проверять обновления сами"></button>
+        </div>
+        <div class="row-card">
+          <div class="text"><span class="name">Устанавливать сами</span><span class="hint">Скачать, поставить и перезапустить Winland без вопросов</span></div>
+          <button class="switch" id="auto-install" role="switch" aria-checked="false" aria-label="Устанавливать обновления сами"></button>
+        </div>
+      </section>
+      </div>
+      <div class="page" id="page-about" hidden>
+        <section class="card group">
+          <div class="row-card">
+            <div class="text"><span class="name">Winland</span><span class="hint">Экспериментальный проект: Windows 10/11 в духе Linux-десктопа</span></div>
+            <span class="mono" id="about-version">…</span>
+          </div>
+          <div class="row-card">
+            <div class="text"><span class="name">Исходный код</span><span class="hint">github.com/akomxrai/winland (MIT)</span></div>
+            <button class="keybtn" id="about-repo">Открыть</button>
+          </div>
+          <div class="row-card">
+            <div class="text"><span class="name">Журнал падений</span><span class="hint mono">%APPDATA%\winland\crash.log</span></div>
+          </div>
+        </section>
+      </div>
+        </div>
+        <p class="err" id="err" hidden></p>
+      </section>
+    </div>
+  </body>
+</html>

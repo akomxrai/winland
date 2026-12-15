@@ -178,7 +178,7 @@ pub fn place(win: &WebviewWindow, height_logical: f64, below_taskbar: bool) -> R
         );
     }
 
-    *BAR_WANTED.lock().unwrap() = Some(wanted);
+    *BAR_WANTED.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(wanted);
     put(raw, wanted)
 }
 
@@ -223,7 +223,7 @@ pub fn register_dock(win: &WebviewWindow) -> Result<isize, Box<dyn Error>> {
             wanted.bottom - wanted.top
         );
     }
-    *DOCK_WANTED.lock().unwrap() = Some(wanted);
+    *DOCK_WANTED.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(wanted);
     put(raw, wanted)?;
     Ok(raw)
 }
@@ -245,7 +245,7 @@ pub fn set_dock_expanded(win: &WebviewWindow, expanded: bool) -> Result<(), Box<
     }
     let wanted = dock_rect(win, expanded)?;
     let raw = win.hwnd()?.0 as isize;
-    *DOCK_WANTED.lock().unwrap() = Some(wanted);
+    *DOCK_WANTED.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(wanted);
     DOCK_EXPANDED.store(expanded, Ordering::SeqCst);
     put(raw, wanted)
 }
@@ -264,7 +264,7 @@ fn keep_one_on_top(raw: isize, wanted: &Mutex<Option<RECT>>) {
         return;
     }
     // `None` — окно спрятано нами намеренно: не показываем его обратно.
-    let Some(w) = *wanted.lock().unwrap() else { return };
+    let Some(w) = *wanted.lock().unwrap_or_else(std::sync::PoisonError::into_inner) else { return };
     unsafe {
         let hwnd = to_hwnd(raw);
         let mut rc = RECT::default();
@@ -336,7 +336,7 @@ pub fn set_bars_mode(
         BarsMode::Media => {
             if !BAR_HIDDEN.load(Ordering::SeqCst) {
                 BAR_HIDDEN.store(true, Ordering::SeqCst);
-                *BAR_WANTED.lock().unwrap() = None; // сторож больше не возвращает окно
+                *BAR_WANTED.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None; // сторож больше не возвращает окно
                 let raw = BAR_HWND.load(Ordering::SeqCst);
                 if raw != 0 {
                     unsafe {
@@ -358,7 +358,7 @@ pub fn set_bars_mode(
                     }
                 }
                 BAR_RELEASED.store(true, Ordering::SeqCst);
-                *BAR_WANTED.lock().unwrap() = None;
+                *BAR_WANTED.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
                 bar.hide()?;
             }
         }
@@ -369,7 +369,7 @@ pub fn set_bars_mode(
     if hide_dock != DOCK_HIDDEN.load(Ordering::SeqCst) {
         if hide_dock {
             DOCK_HIDDEN.store(true, Ordering::SeqCst);
-            *DOCK_WANTED.lock().unwrap() = None;
+            *DOCK_WANTED.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
             dock.hide()?;
         } else {
             DOCK_HIDDEN.store(false, Ordering::SeqCst);

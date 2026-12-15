@@ -81,7 +81,24 @@ function renderDock(items: DockItem[]) {
       const dot = document.createElement("i");
       dot.className = "dot";
       btn.append(dot);
+      // предпросмотр окон при наведении
+      let hoverTimer: number | undefined;
+      btn.addEventListener("mouseenter", () => {
+        window.clearTimeout(hoverTimer);
+        const it = dockItems.find((x) => x.id === btn!.dataset.id);
+        if (!it?.running) return;
+        hoverTimer = window.setTimeout(() => {
+          const r = btn!.getBoundingClientRect();
+          invoke("preview_show", { id: it.id, cx: r.left + r.width / 2 }).catch(() => {});
+        }, 120);
+      });
+      btn.addEventListener("mouseleave", () => {
+        window.clearTimeout(hoverTimer);
+        invoke("preview_hide_soon").catch(() => {});
+      });
       btn.addEventListener("click", () => {
+        window.clearTimeout(hoverTimer);
+        invoke("preview_hide").catch(() => {});
         invoke("dock_activate", { id: btn!.dataset.id }).catch((e) => console.error("dock:", e));
       });
       // правый клик: закрепить / открепить
@@ -94,9 +111,8 @@ function renderDock(items: DockItem[]) {
     const prevIcon = btn.dataset.icon;
     btn.classList.toggle("running", item.running);
     btn.classList.toggle("active", item.active);
-    btn.title = item.running
-      ? `${item.title || item.name}${item.windows > 1 ? ` (+${item.windows - 1})` : ""}\nПКМ — ${item.pinned ? "открепить" : "закрепить"}`
-      : `${item.name}\nПКМ — открепить`;
+    // у запущенных приложений вместо подсказки — предпросмотр окон
+    btn.title = item.running ? "" : `${item.name}\nПКМ — открепить`;
     if (prevIcon !== item.icon_path || !btn.querySelector("img, .ini")) {
       btn.dataset.icon = item.icon_path;
       paintIcon(btn, item);

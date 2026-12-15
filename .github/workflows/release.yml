@@ -1,0 +1,34 @@
+name: Release
+
+# Публикует релиз с установщиком, когда вы отправляете тег вида v0.2.1.
+# Приложения Winland находят этот релиз и обновляют себя сами.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Winland ${{ github.ref_name }}"
+          releaseBody: "Скачайте Winland_*_x64-setup.exe и запустите. Установленный Winland обновится сам (Настройки, Копия и обновления)."
+          releaseDraft: false
+          prerelease: false
+          args: --bundles nsis

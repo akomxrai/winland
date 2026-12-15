@@ -36,7 +36,8 @@ pub struct Persist {
 impl Persist {
     fn default_city() -> Self {
         Persist {
-            city: City { name: "Минск".into(), admin: None, country: Some("Беларусь".into()), lat: 53.9, lon: 27.5667 },
+            // Город по умолчанию не выбран: пользователь находит свой в окне погоды.
+            city: City { name: String::new(), admin: None, country: None, lat: 0.0, lon: 0.0 },
             recent: Vec::new(),
         }
     }
@@ -81,7 +82,7 @@ pub fn init(app: &AppHandle) {
         if let WindowEvent::Focused(false) = event {
             if w.is_visible().unwrap_or(false) {
                 let _ = w.hide();
-                *handle.state::<WeatherState>().hidden_by_blur.lock().unwrap() = Some(Instant::now());
+                *handle.state::<WeatherState>().hidden_by_blur.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
             }
         }
     });
@@ -89,13 +90,13 @@ pub fn init(app: &AppHandle) {
 
 #[tauri::command]
 pub fn weather_state(state: State<WeatherState>) -> Persist {
-    state.data.lock().unwrap().clone()
+    state.data.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 
 #[tauri::command]
 pub fn weather_select(app: AppHandle, state: State<WeatherState>, city: City) -> Persist {
     let snapshot = {
-        let mut data = state.data.lock().unwrap();
+        let mut data = state.data.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let same = |a: &City, b: &City| a.name == b.name && (a.lat - b.lat).abs() < 0.05 && (a.lon - b.lon).abs() < 0.05;
         data.recent.retain(|c| !same(c, &city));
         data.recent.insert(0, city.clone());
@@ -115,11 +116,11 @@ pub async fn toggle_weather(app: AppHandle, anchor_x: i32) -> Result<(), String>
         return win.hide().map_err(|e| e.to_string());
     }
     let state = app.state::<WeatherState>();
-    let just_hidden = state.hidden_by_blur.lock().unwrap().is_some_and(|t| t.elapsed() < REOPEN_GUARD);
+    let just_hidden = state.hidden_by_blur.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_some_and(|t| t.elapsed() < REOPEN_GUARD);
     if just_hidden {
         return Ok(());
     }
-    *state.anchor_x.lock().unwrap() = anchor_x;
+    *state.anchor_x.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = anchor_x;
 
     let monitor = app.primary_monitor().map_err(|e| e.to_string())?.ok_or("основной монитор не найден")?;
     let scale = monitor.scale_factor();

@@ -49,11 +49,16 @@
           <button data-fx="none" title="Без анимации слов">Нет</button>
         </div>
 
-        <div class="size-row">
-          <span class="lbl">Размер текста</span>
-          <div class="size">
+        <div class="tools">
+          <div class="size" title="Размер текста">
             <button id="size-down" title="Меньше текст">A−</button>
             <button id="size-up" title="Больше текст">A+</button>
+          </div>
+          <div class="size sync" title="Если текст идёт не в такт: «+» — текст позже, «−» — раньше. Запоминается для трека.">
+            <span class="lbl">Синхр.</span>
+            <button id="off-down" aria-label="Текст раньше">−</button>
+            <span class="off mono" id="off-val">0.00 с</span>
+            <button id="off-up" aria-label="Текст позже">+</button>
           </div>
         </div>
 

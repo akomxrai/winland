@@ -1,7 +1,8 @@
 ﻿# Сборка Winland (экспериментальный проект: Windows 10/11 в духе Linux), ярлык на рабочем столе и автозапуск.
-#   powershell -ExecutionPolicy Bypass -File .\install.ps1
+#   powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 $ErrorActionPreference = 'Stop'
-Set-Location $PSScriptRoot
+$root = Split-Path $PSScriptRoot -Parent
+Set-Location $root
 
 # Прежняя версия (до переименования) называлась tauri-app.exe: закрываем, чтобы не работали две оболочки сразу.
 Get-Process tauri-app -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -10,7 +11,7 @@ Write-Host '=== Сборка (release), несколько минут ===' -Fore
 npm run tauri build -- --no-bundle
 if ($LASTEXITCODE -ne 0) { throw 'Сборка не удалась — пришлите вывод выше.' }
 
-$exe = Join-Path $PSScriptRoot 'src-tauri\target\release\winland.exe'
+$exe = Join-Path $root 'src-tauri\target\release\winland.exe'
 if (-not (Test-Path $exe)) { throw "Не найден $exe" }
 
 $sh = New-Object -ComObject WScript.Shell

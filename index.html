@@ -33,6 +33,8 @@
           <button class="m-btn" id="m-play" aria-label="Пауза / играть"></button>
           <button class="m-btn" id="m-next" aria-label="Следующий"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l10.5 7L4 19z"/></svg></button>
         </div>
+
+        <div class="desktops" id="desktops" hidden></div>
       </section>
 
       <div class="mid">
@@ -50,8 +52,11 @@
         <button class="icon-btn tray-more" id="tray-more" aria-label="Скрытые значки" title="Скрытые значки">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </button>
+        <button class="icon-btn" id="clip" aria-label="Буфер обмена" title="История буфера обмена (Ctrl+Alt+V)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1" /><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2" /></svg>
+        </button>
         <div class="tray" id="tray">
-          <span class="tray-item" id="tray-net" title="Сеть"></span>
+          <span class="tray-item" id="tray-net" title="Сеть" hidden></span>
           <span class="tray-item mono" id="tray-bat" title="Батарея" hidden></span>
         </div>
         <div class="stat" title="Загрузка CPU">
@@ -64,9 +69,6 @@
           <span class="v mono" id="ram-v">0%</span>
           <i class="meter"><b id="ram-bar"></b></i>
         </div>
-        <button class="icon-btn" id="clip" aria-label="Буфер обмена" title="История буфера обмена (Ctrl+Alt+V)">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1" /><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2" /></svg>
-        </button>
         <button class="chip mono" id="layout" title="Раскладка клавиатуры — клик для переключения">--</button>
         <button class="icon-btn" id="cc" aria-label="Настройки" title="Настройки (Control Center)">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">

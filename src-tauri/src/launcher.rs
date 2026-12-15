@@ -43,7 +43,7 @@ pub fn register_hotkeys(app: &AppHandle) -> Result<(), String> {
     if let Err(e) = gs.register(crate::clipboard::hotkey()) {
         eprintln!("[clipboard] не удалось зарегистрировать Ctrl+Alt+V: {e}");
     }
-    match crate::settings::launcher_hotkey() {
+    let result = match crate::settings::launcher_hotkey() {
         Some(text) => {
             let sc: Shortcut = text.parse().map_err(|e| format!("не удалось разобрать комбинацию «{text}»: {e}"))?;
             gs.register(sc).map_err(|e| format!("«{text}» занята другой программой или недоступна: {e}"))
@@ -60,7 +60,9 @@ pub fn register_hotkeys(app: &AppHandle) -> Result<(), String> {
             }
             Ok(())
         }
-    }
+    };
+    crate::hotkeys::register_extra(app);
+    result
 }
 
 /// Скрывать окно при потере фокуса.
@@ -73,7 +75,7 @@ pub fn init(app: &AppHandle) {
             if w.is_visible().unwrap_or(false) {
                 let _ = w.hide();
                 let state = handle.state::<LauncherState>();
-                *state.hidden_by_blur.lock().unwrap() = Some(Instant::now());
+                *state.hidden_by_blur.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
             }
         }
     });
@@ -93,7 +95,7 @@ pub fn toggle(app: &AppHandle) -> Result<(), String> {
         .state::<LauncherState>()
         .hidden_by_blur
         .lock()
-        .unwrap()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .is_some_and(|t| t.elapsed() < REOPEN_GUARD);
     if just_hidden {
         return Ok(());

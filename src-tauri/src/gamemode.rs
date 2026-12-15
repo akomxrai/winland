@@ -172,7 +172,7 @@ pub fn spawn(app: AppHandle) {
     if std::env::var_os("WINLAND_NO_GAMEMODE").is_some() || std::env::var_os("SERPANTINUM_NO_GAMEMODE").is_some() {
         return;
     }
-    thread::spawn(move || {
+    crate::guard::supervise("gamemode", move || {
         let mut current = BarsMode::Normal;
         let mut pending = BarsMode::Normal;
         let mut count = 0u32;

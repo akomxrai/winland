@@ -9,7 +9,6 @@ use std::{
         atomic::{AtomicBool, Ordering},
         mpsc::{self, Sender},
     },
-    thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
@@ -232,7 +231,7 @@ fn run_cmd(manager: &SessionManager, only_sc: bool, cmd: Cmd) {
 pub fn spawn(app: AppHandle) {
     let (tx, rx) = mpsc::channel::<Cmd>();
     let _ = TX.set(Mutex::new(tx));
-    thread::spawn(move || {
+    crate::guard::supervise("media", move || {
         // `IAsyncOperation::get()` допустим только в многопоточной квартире.
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -284,12 +283,12 @@ pub fn spawn(app: AppHandle) {
                 last_playing = info.playing;
             }
             // Сначала сообщаем о треке — обложка читается дольше и не должна задерживать виджет.
-            state.last.lock().unwrap().info = info.clone();
+            state.last.lock().unwrap_or_else(std::sync::PoisonError::into_inner).info = info.clone();
             let _ = app.emit("media", &info);
             if changed {
                 last_key = info.key.clone();
                 let thumb = session.as_ref().filter(|_| info.active).and_then(read_thumb);
-                state.last.lock().unwrap().thumb = thumb.clone();
+                state.last.lock().unwrap_or_else(std::sync::PoisonError::into_inner).thumb = thumb.clone();
                 let _ = app.emit("media-thumb", thumb);
             }
         }
@@ -300,7 +299,7 @@ pub fn spawn(app: AppHandle) {
 
 #[tauri::command]
 pub fn media_snapshot(state: tauri::State<MusicState>) -> Snapshot {
-    state.last.lock().unwrap().clone()
+    state.last.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 
 #[tauri::command]
@@ -313,19 +312,19 @@ pub fn media_control(action: String, ms: Option<i64>) -> Result<(), String> {
         other => return Err(format!("неизвестное действие плеера: {other}")),
     };
     let tx = TX.get().ok_or("музыкальный модуль ещё не запущен")?;
-    tx.lock().unwrap().send(cmd).map_err(|e| e.to_string())
+    tx.lock().unwrap_or_else(std::sync::PoisonError::into_inner).send(cmd).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub fn media_prefs_get(state: tauri::State<MusicState>) -> Value {
-    state.prefs.lock().unwrap().clone()
+    state.prefs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 
 /// Принимает частичный объект настроек, дописывает его в сохранённые, пишет на диск и рассылает `media-prefs`.
 #[tauri::command]
 pub fn media_prefs_set(app: AppHandle, state: tauri::State<MusicState>, patch: Value) -> Value {
     let snapshot = {
-        let mut prefs = state.prefs.lock().unwrap();
+        let mut prefs = state.prefs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let (Some(base), Some(p)) = (prefs.as_object_mut(), patch.as_object()) {
             for (k, v) in p {
                 if matches!(k.as_str(), "style" | "size" | "bar_line" | "only_soundcloud" | "fx") {
@@ -360,7 +359,7 @@ pub fn init(app: &AppHandle) {
         if let WindowEvent::Focused(false) = event {
             if w.is_visible().unwrap_or(false) {
                 let _ = w.hide();
-                *handle.state::<MusicState>().hidden_by_blur.lock().unwrap() = Some(Instant::now());
+                *handle.state::<MusicState>().hidden_by_blur.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
             }
         }
     });
@@ -377,7 +376,7 @@ pub async fn toggle_music(app: AppHandle, left_x: i32) -> Result<(), String> {
         .state::<MusicState>()
         .hidden_by_blur
         .lock()
-        .unwrap()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .is_some_and(|t| t.elapsed() < REOPEN_GUARD);
     if just_hidden {
         return Ok(());

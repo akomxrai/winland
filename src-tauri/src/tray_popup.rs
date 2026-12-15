@@ -25,7 +25,7 @@ pub fn init(app: &AppHandle) {
         if let WindowEvent::Focused(false) = event {
             if w.is_visible().unwrap_or(false) {
                 let _ = w.hide();
-                *handle.state::<PopupState>().hidden_by_blur.lock().unwrap() = Some(Instant::now());
+                *handle.state::<PopupState>().hidden_by_blur.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
             }
         }
     });
@@ -45,7 +45,7 @@ fn reposition(app: &AppHandle) -> Result<(), String> {
     let size = win.outer_size().map_err(|e| e.to_string())?;
     // Страница могла позвать команду раньше, чем создано состояние, — тогда просто ничего не делаем.
     let Some(state) = app.try_state::<PopupState>() else { return Ok(()) };
-    let anchor = *state.anchor_x.lock().unwrap();
+    let anchor = *state.anchor_x.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
 
     let left = monitor.position().x;
     let right = left + monitor.size().width as i32;
@@ -70,11 +70,11 @@ pub async fn toggle_tray_popup(app: AppHandle, anchor_x: i32) -> Result<(), Stri
         return win.hide().map_err(|e| e.to_string());
     }
     let state = app.state::<PopupState>();
-    let just_hidden = state.hidden_by_blur.lock().unwrap().is_some_and(|t| t.elapsed() < REOPEN_GUARD);
+    let just_hidden = state.hidden_by_blur.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_some_and(|t| t.elapsed() < REOPEN_GUARD);
     if just_hidden {
         return Ok(());
     }
-    *state.anchor_x.lock().unwrap() = anchor_x;
+    *state.anchor_x.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = anchor_x;
     reposition(&app)?;
     win.show().map_err(|e| e.to_string())?;
     win.set_always_on_top(true).map_err(|e| e.to_string())?;

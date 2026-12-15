@@ -240,3 +240,14 @@ button.tray-item:hover { background: var(--md-sys-color-surface-container-high);
 .m-btn:hover { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
 .music.idle .m-art, .music.idle .m-text { opacity: 0.6; }
 .music.idle .m-btn { opacity: 0.45; }
+
+/* Рабочие столы Windows: точки, активный — «таблетка». */
+.desktops { display: flex; align-items: center; gap: 6px; padding: 0 6px; }
+.desktops[hidden] { display: none; }
+.dsk {
+  width: 10px; height: 10px; padding: 0; border: none; border-radius: 5px; cursor: pointer;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 28%, transparent);
+  transition: width 0.25s var(--ease-out), background 0.25s var(--ease-out);
+}
+.dsk:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 55%, transparent); }
+.dsk.on { width: 26px; background: var(--md-sys-color-primary); }

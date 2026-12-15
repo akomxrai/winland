@@ -13,6 +13,9 @@
       <header class="head">
         <h1>Настройки</h1>
         <div class="power" role="group" aria-label="Питание">
+          <button class="gear" id="open-settings" title="Настройки Winland" aria-label="Настройки Winland">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+          </button>
           <button class="pwr" data-action="lock" data-instant="1" title="Заблокировать" aria-label="Заблокировать">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="5" y="11" width="14" height="9" rx="2" />
@@ -62,7 +65,12 @@
       </section>
 
       <section class="card apps-card" aria-label="Громкость приложений">
-        <div class="line"><span class="name">Приложения</span></div>
+        <div class="line">
+          <span class="name">Приложения</span>
+          <button class="icon-btn" id="apps-layout" title="Вертикальные ползунки" aria-label="Переключить вид микшера">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="9" r="2" fill="currentColor"/><circle cx="12" cy="15" r="2" fill="currentColor"/><circle cx="18" cy="8" r="2" fill="currentColor"/></svg>
+          </button>
+        </div>
         <ul class="apps" id="apps"></ul>
         <p class="empty" id="apps-empty">Нет приложений со звуком</p>
       </section>
@@ -75,46 +83,6 @@
         <input type="range" id="night" min="0" max="100" step="1" value="0" />
         <p class="hint">Цветовая температура основного монитора</p>
       </section>
-
-      <section class="card group" aria-label="Оболочка">
-        <div class="line"><span class="name">Оболочка</span></div>
-        <div class="row-card">
-          <div class="text">
-            <span class="name">Автоскрытие дока</span>
-            <span class="hint">Нижний док сворачивается в линию</span>
-          </div>
-          <button class="switch" id="sw-dock_autohide" data-key="dock_autohide" role="switch" aria-checked="true" aria-label="Автоскрытие дока"></button>
-        </div>
-        <div class="row-card">
-          <div class="text">
-            <span class="name">Режим игры</span>
-            <span class="hint">Прятать бары в полноэкранных играх</span>
-          </div>
-          <button class="switch" id="sw-game_mode" data-key="game_mode" role="switch" aria-checked="true" aria-label="Режим игры"></button>
-        </div>
-        <div class="row-card">
-          <div class="text">
-            <span class="name">Запуск с Windows</span>
-            <span class="hint">Автозапуск оболочки при входе</span>
-          </div>
-          <button class="switch" id="sw-autostart" data-key="autostart" role="switch" aria-checked="false" aria-label="Запуск с Windows"></button>
-        </div>
-        <div class="row-card">
-          <div class="text">
-            <span class="name">Панель задач Windows</span>
-            <span class="hint">Показать, если нужен трей или меню «Пуск»</span>
-          </div>
-          <button class="switch" id="taskbar-switch" role="switch" aria-checked="false" aria-label="Показать системную панель"></button>
-        </div>
-        <div class="row-card">
-          <div class="text">
-            <span class="name">Открыть лаунчер</span>
-            <span class="hint" id="hotkey-hint">Нажмите кнопку и введите сочетание клавиш</span>
-          </div>
-          <button class="keybtn" id="hotkey-btn" title="Нажмите, затем введите сочетание. Esc — отмена, Backspace — по умолчанию">Alt+Space</button>
-        </div>
-      </section>
-
 
       <footer class="foot">
         <button class="quit" id="quit" title="Закрыть оболочку и вернуть системную панель задач">

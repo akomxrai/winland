@@ -5,6 +5,7 @@ interface AppVolume {
   name: string;
   volume: number;
   muted: boolean;
+  path?: string | null;
 }
 interface MixerState {
   master_volume: number;
@@ -83,6 +84,16 @@ interface Row {
 }
 const rows = new Map<string, Row>();
 
+const iconCache = new Map<string, Promise<string | null>>();
+function appIcon(path: string): Promise<string | null> {
+  let p = iconCache.get(path);
+  if (!p) {
+    p = invoke<string | null>("mixer_icon", { path }).catch(() => null);
+    iconCache.set(path, p);
+  }
+  return p;
+}
+
 function createRow(app: AppVolume): Row {
   const li = document.createElement("li");
   li.className = "app";
@@ -100,7 +111,20 @@ function createRow(app: AppVolume): Row {
     </button>`;
 
   li.querySelector<HTMLElement>(".name")!.textContent = app.name;
-  li.querySelector<HTMLElement>(".avatar")!.textContent = app.name.charAt(0).toUpperCase();
+  const avatar = li.querySelector<HTMLElement>(".avatar")!;
+  avatar.textContent = app.name.charAt(0).toUpperCase();
+  avatar.title = app.name;
+  if (app.path) {
+    void appIcon(app.path).then((b64) => {
+      if (!b64) return;
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = `data:image/png;base64,${b64}`;
+      avatar.textContent = "";
+      avatar.append(img);
+      avatar.classList.add("has-icon");
+    });
+  }
 
   const slider = li.querySelector<HTMLInputElement>("input")!;
   const pct = li.querySelector<HTMLElement>(".pct")!;
@@ -152,28 +176,6 @@ async function refresh() {
     showError(e);
   }
 }
-
-// ---------- системная панель задач ----------
-const taskbarSwitch = $("taskbar-switch");
-
-async function refreshTaskbarSwitch() {
-  try {
-    const hidden = await invoke<boolean>("system_taskbar_hidden");
-    taskbarSwitch.setAttribute("aria-checked", String(!hidden)); // включено = панель показана
-  } catch (e) {
-    showError(e);
-  }
-}
-
-taskbarSwitch.addEventListener("click", async () => {
-  const shownNow = taskbarSwitch.getAttribute("aria-checked") === "true";
-  try {
-    await invoke("system_taskbar_set_hidden", { hidden: shownNow });
-  } catch (e) {
-    showError(e);
-  }
-  await refreshTaskbarSwitch();
-});
 
 // ---------- ночной свет ----------
 const nightEl = $<HTMLInputElement>("night");
@@ -228,138 +230,6 @@ for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-page]"
     }
   });
 }
-
-// ---------- настройки оболочки ----------
-interface ShellSettings {
-  dock_autohide: boolean;
-  game_mode: boolean;
-  autostart: boolean;
-  launcher_hotkey: string;
-}
-const shellSwitches = Array.from(document.querySelectorAll<HTMLButtonElement>(".switch[data-key]"));
-
-function applySettings(s: ShellSettings) {
-  showHotkey(s.launcher_hotkey);
-  for (const sw of shellSwitches) {
-    sw.setAttribute("aria-checked", String(s[sw.dataset.key as keyof ShellSettings]));
-  }
-}
-async function refreshSettings() {
-  try {
-    applySettings(await invoke<ShellSettings>("settings_get"));
-  } catch (e) {
-    showError(e);
-  }
-}
-for (const sw of shellSwitches) {
-  sw.addEventListener("click", async () => {
-    const next = sw.getAttribute("aria-checked") !== "true";
-    sw.setAttribute("aria-checked", String(next)); // сразу показываем, при ошибке вернём
-    try {
-      applySettings(await invoke<ShellSettings>("settings_set", { key: sw.dataset.key, value: next }));
-    } catch (e) {
-      showError(e);
-      await refreshSettings();
-    }
-  });
-}
-
-// ---------- комбинация клавиш лаунчера ----------
-const hotkeyBtn = $("hotkey-btn") as HTMLButtonElement;
-const hotkeyHint = $("hotkey-hint");
-const HOTKEY_HINT = "Нажмите кнопку и введите сочетание клавиш";
-const DEFAULT_LABEL = "Alt+Space";
-let recording = false;
-
-function showHotkey(combo: string) {
-  if (recording) return;
-  hotkeyBtn.textContent = combo || DEFAULT_LABEL;
-  hotkeyHint.textContent = combo ? HOTKEY_HINT : "По умолчанию: Alt+Space и Ctrl+Space";
-}
-
-/** Имя клавиши в формате global-hotkey (`KeyK` → `K`, `Digit1` → `1`, остальное как `event.code`). */
-function keyName(code: string): string | null {
-  if (/^(Control|Shift|Alt|Meta)(Left|Right)$/.test(code)) return null;
-  if (code.startsWith("Key")) return code.slice(3);
-  if (code.startsWith("Digit")) return code.slice(5);
-  return code;
-}
-
-async function stopRecording(combo?: string) {
-  window.removeEventListener("keydown", onHotkeyKey, true);
-  recording = false;
-  hotkeyBtn.classList.remove("recording");
-  try {
-    if (combo === undefined) {
-      await invoke("launcher_hotkey_capture", { on: false });
-      await refreshSettings();
-    } else {
-      // Команда сама перерегистрирует хоткеи (при ошибке вернёт прежние).
-      applySettings(await invoke<ShellSettings>("launcher_hotkey_set", { combo }));
-    }
-  } catch (e) {
-    showError(e);
-    try {
-      await invoke("launcher_hotkey_capture", { on: false });
-    } catch {
-      /* ignore */
-    }
-    await refreshSettings();
-  }
-}
-
-function onHotkeyKey(e: KeyboardEvent) {
-  e.preventDefault();
-  e.stopPropagation();
-  if (e.repeat) return;
-  if (e.key === "Escape") {
-    void stopRecording();
-    return;
-  }
-  if (e.key === "Backspace") {
-    void stopRecording(""); // вернуть Alt+Space / Ctrl+Space
-    return;
-  }
-  const key = keyName(e.code);
-  if (!key) {
-    // Нажаты только модификаторы — показываем, что набрано.
-    const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Win"].filter(Boolean);
-    hotkeyBtn.textContent = mods.length ? mods.join("+") + "+…" : "Нажмите…";
-    return;
-  }
-  const isFn = /^F\d{1,2}$/.test(key);
-  if (!(e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || isFn)) {
-    hotkeyHint.textContent = "Добавьте Ctrl, Alt, Shift или Win";
-    return;
-  }
-  const parts: string[] = [];
-  if (e.ctrlKey) parts.push("Ctrl");
-  if (e.altKey) parts.push("Alt");
-  if (e.shiftKey) parts.push("Shift");
-  if (e.metaKey) parts.push("Super");
-  parts.push(key);
-  void stopRecording(parts.join("+"));
-}
-
-hotkeyBtn.addEventListener("click", async () => {
-  if (recording) {
-    void stopRecording();
-    return;
-  }
-  recording = true;
-  hotkeyBtn.classList.add("recording");
-  hotkeyBtn.textContent = "Нажмите…";
-  hotkeyHint.textContent = "Esc — отмена, Backspace — по умолчанию";
-  try {
-    await invoke("launcher_hotkey_capture", { on: true }); // на время записи хоткеи лаунчера снимаются
-  } catch (e) {
-    showError(e);
-  }
-  window.addEventListener("keydown", onHotkeyKey, true);
-});
-window.addEventListener("blur", () => {
-  if (recording) void stopRecording();
-});
 
 // ---------- выход из оболочки: два клика ----------
 const quitBtn = $("quit");
@@ -425,8 +295,6 @@ window.addEventListener("blur", disarmAll);
 let timer: number | undefined;
 function startPolling() {
   void refresh();
-  void refreshTaskbarSwitch();
-  void refreshSettings();
   timer ??= window.setInterval(refresh, POLL_MS);
 }
 function stopPolling() {
@@ -445,6 +313,41 @@ window.addEventListener("DOMContentLoaded", async () => {
   restoreNight();
   await initTheme();
   void refresh();
-  void refreshTaskbarSwitch();
-  void refreshSettings();
+});
+
+// ---------- окно настроек ----------
+const gearBtn = $("open-settings");
+gearBtn.addEventListener("click", () => {
+  gearBtn.classList.remove("spin");
+  void gearBtn.offsetWidth; // перезапуск анимации
+  gearBtn.classList.add("spin");
+  invoke("open_settings", {}).catch(showError);
+});
+
+// ---------- вид микшера: горизонтальный или вертикальный ----------
+const APPS_VERTICAL_KEY = "cc.apps.vertical";
+const appsLayoutBtn = $("apps-layout");
+function applyAppsLayout(vertical: boolean) {
+  $("apps").classList.toggle("vertical", vertical);
+  document.querySelector(".apps-card")?.classList.toggle("vertical", vertical);
+  appsLayoutBtn.classList.toggle("on", vertical);
+  appsLayoutBtn.title = vertical ? "Горизонтальные ползунки" : "Вертикальные ползунки";
+}
+{
+  let vertical = false;
+  try {
+    vertical = localStorage.getItem(APPS_VERTICAL_KEY) === "1";
+  } catch {
+    /* ignore */
+  }
+  applyAppsLayout(vertical);
+}
+appsLayoutBtn.addEventListener("click", () => {
+  const next = !$("apps").classList.contains("vertical");
+  applyAppsLayout(next);
+  try {
+    localStorage.setItem(APPS_VERTICAL_KEY, next ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
 });

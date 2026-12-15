@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="72" alt="Winland"></p>
+<p align="center"><img src="icon.png" width="72" alt="Winland"></p>
 
 # Installing Winland
 
@@ -7,6 +7,38 @@
 > Winland is an **experimental project**: Windows 10/11 in the spirit of a Linux desktop. It hides the system taskbar and puts its own bar, dock and launcher in its place. Read [Troubleshooting](#troubleshooting) before the first launch: it explains how to get the regular taskbar back.
 
 Works on Windows 10 (21H2+) and Windows 11. There are no prebuilt releases yet, so Winland is built from source. The first build takes 5-15 minutes.
+
+## Installer (recommended)
+
+If you have a `Winland_<version>_x64-setup.exe` file, you do not need PowerShell: double-click it and follow the wizard. It installs Winland for the current user (no administrator rights), creates Start menu and desktop shortcuts, and downloads WebView2 if it is missing. Start with Windows can be switched on in Winland settings ("General").
+
+The installer also puts a **Restore Windows taskbar** shortcut on the desktop; it brings the regular taskbar back if the shell was killed. The uninstaller does the same automatically.
+
+To build the installer yourself (needs the tools from section 1):
+
+```
+npm install
+npm run installer
+```
+
+The finished `Winland_<version>_x64-setup.exe` appears right in the project folder. The sections below are for building and running Winland from source.
+
+### Launching and updating
+
+On the last page of the installer keep "Run Winland" ticked, or start **Winland** from the Start menu (or the desktop shortcut). Start with Windows can be switched on in Winland settings ("General").
+
+Winland updates itself: it checks GitHub for new versions, shows an "Update available" banner in the settings window, and the "Update now" button downloads the installer, installs it and restarts the app. "Backup and updates" has a switch for fully automatic installs.
+
+**Publishing an update (for the author):**
+
+```
+npm run version:set 0.2.1
+git add -A && git commit -m "Winland 0.2.1"
+git tag v0.2.1
+git push && git push --tags
+```
+
+GitHub Actions builds the installer and publishes the release (`.github/workflows/release.yml`). The tag version must match the app version. Step-by-step (in Russian): [UPDATING.ru.md](UPDATING.ru.md).
 
 ## Contents
 
@@ -57,10 +89,10 @@ Install everything from section 1 first and reopen PowerShell. Then open PowerSh
 git clone https://github.com/akomxrai/winland.git
 cd winland
 npm install
-powershell -ExecutionPolicy Bypass -File .\install.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
-`install.ps1` does everything for you:
+`scripts\install.ps1` does everything for you:
 
 - stops a running Winland (and the old `tauri-app.exe`);
 - builds the release: `npm run tauri build -- --no-bundle`;
@@ -92,7 +124,7 @@ To change the launcher shortcut, use the "Open launcher" row at the bottom of th
 cd path\to\winland   # the folder you cloned into
 git pull
 npm install
-powershell -ExecutionPolicy Bypass -File .\install.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
 The script closes the running copy before building.
@@ -100,18 +132,14 @@ The script closes the running copy before building.
 ## 6. Development mode
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\run-dev.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\run-dev.ps1
 ```
 
 The UI hot-reloads and Rust code rebuilds on change. Logs and errors show in the console.
 
 ## 7. Share with a friend
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\pack.ps1
-```
-
-This produces `Winland-share.zip` with a ready exe and an installer: your friend needs neither Node.js nor Rust. The archive contains its own short instructions.
+Build the installer with `npm run installer` and send the file `Winland_<version>_x64-setup.exe` from the project folder. Your friend needs neither Node.js nor Rust: they just run the file.
 
 ## 8. Uninstall
 
@@ -126,7 +154,7 @@ This produces `Winland-share.zip` with a ready exe and an installer: your friend
 **The Windows taskbar disappeared.** Run the "Restore taskbar" shortcut, or:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\restore-taskbar.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\restore-taskbar.ps1
 ```
 
 If that does not help, restart Explorer: Task Manager, `Windows Explorer`, Restart.

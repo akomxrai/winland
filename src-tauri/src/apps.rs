@@ -70,7 +70,7 @@ impl AppIndex {
             .0
             .last_scan
             .lock()
-            .unwrap()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .is_none_or(|t| t.elapsed() > RESCAN_AFTER);
         if stale {
             self.rescan_async();
@@ -90,16 +90,16 @@ impl AppIndex {
         let mut list: Vec<AppEntry> = found.into_values().collect();
         list.sort_by_key(|e| e.name.to_lowercase());
 
-        *self.0.entries.lock().unwrap() = list;
-        *self.0.last_scan.lock().unwrap() = Some(Instant::now());
+        *self.0.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = list;
+        *self.0.last_scan.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
         self.0.scanning.store(false, Ordering::SeqCst);
     }
 
     /// Пустой запрос -> самые часто запускаемые (или первые по алфавиту).
     pub fn query(&self, query: &str) -> Vec<AppEntry> {
         let q: Vec<char> = query.trim().to_lowercase().chars().collect();
-        let entries = self.0.entries.lock().unwrap();
-        let usage = self.0.usage.lock().unwrap();
+        let entries = self.0.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let usage = self.0.usage.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
 
         let mut scored: Vec<(i32, &AppEntry)> = entries
             .iter()
@@ -120,7 +120,7 @@ impl AppIndex {
 
     /// Запускает только то, что есть в индексе (а не произвольный путь от фронтенда).
     pub fn launch(&self, path: &str) -> Result<(), String> {
-        let known = self.0.entries.lock().unwrap().iter().any(|e| e.path == path);
+        let known = self.0.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter().any(|e| e.path == path);
         if !known {
             return Err("приложение не найдено в индексе".into());
         }
@@ -131,7 +131,7 @@ impl AppIndex {
             .spawn()
             .map_err(|e| e.to_string())?;
 
-        let mut usage = self.0.usage.lock().unwrap();
+        let mut usage = self.0.usage.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         *usage.entry(path.to_string()).or_insert(0) += 1;
         if let Some(file) = &self.0.usage_file {
             if let Some(dir) = file.parent() {

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="72" alt="Winland"></p>
+<p align="center"><img src="icon.png" width="72" alt="Winland"></p>
 
 **[English](INSTALL.md) · Русский**
 
@@ -7,6 +7,38 @@
 > Winland — **экспериментальный проект**: Windows 10/11 в духе Linux-десктопа. Он скрывает системную панель задач и ставит свои бар, док и лаунчер. Прочитайте раздел [«Если что-то пошло не так»](#если-что-то-пошло-не-так) до первого запуска: там написано, как вернуть обычную панель задач.
 
 Подходит для Windows 10 (21H2+) и Windows 11. Готовых релизов пока нет, поэтому приложение собирается из исходников. Первая сборка занимает 5–15 минут.
+
+## Установщик (рекомендуется)
+
+Если вам прислали или вы скачали файл `Winland_<версия>_x64-setup.exe`, PowerShell не нужен: запустите его двойным щелчком и пройдите мастер установки. Он ставит Winland для текущего пользователя (права администратора не нужны), создаёт ярлыки в меню «Пуск» и на рабочем столе, а при необходимости сам докачивает WebView2. Автозапуск с Windows включается в настройках Winland («Общие»).
+
+Вместе с установщиком на рабочем столе появляется ярлык **Restore Windows taskbar**: он возвращает обычную панель задач, если оболочка закрылась жёстко. Деинсталлятор делает то же самое автоматически.
+
+Собрать установщик самому (нужны инструменты из раздела 1):
+
+```
+npm install
+npm run installer
+```
+
+Готовый `Winland_<версия>_x64-setup.exe` появится прямо в папке проекта. Остальные разделы ниже нужны, если вы хотите собрать и запускать Winland из исходников.
+
+### Запуск и обновление
+
+В конце установки оставьте галочку «Запустить Winland» или откройте **Winland** из меню «Пуск» (или ярлыком на рабочем столе). Включить запуск вместе с Windows можно в настройках Winland («Общие»).
+
+Обновляется Winland сам: он проверяет новые версии на GitHub, показывает плашку «Доступна версия…» в окне настроек и по кнопке «Обновить сейчас» скачивает установщик, ставит его и запускается заново. В «Копия и обновления» можно включить полностью автоматическую установку.
+
+**Как выпустить обновление (для автора):**
+
+```
+npm run version:set 0.2.1
+git add -A && git commit -m "Winland 0.2.1"
+git tag v0.2.1
+git push && git push --tags
+```
+
+GitHub Actions соберёт установщик и опубликует релиз (`.github/workflows/release.yml`). Версия в теге должна совпадать с версией приложения. Подробный порядок действий: [UPDATING.ru.md](UPDATING.ru.md).
 
 ## Содержание
 
@@ -57,10 +89,10 @@ cargo --version
 git clone https://github.com/akomxrai/winland.git
 cd winland
 npm install
-powershell -ExecutionPolicy Bypass -File .\install.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
-Скрипт `install.ps1` делает всё сам:
+Скрипт `scripts\install.ps1` делает всё сам:
 
 - закрывает уже запущенный Winland (и старую версию `tauri-app.exe`);
 - собирает релиз: `npm run tauri build -- --no-bundle`;
@@ -92,7 +124,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 cd путь\к\winland   # папка, в которую клонировали
 git pull
 npm install
-powershell -ExecutionPolicy Bypass -File .\install.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
 Скрипт сам закроет запущенную копию перед сборкой.
@@ -100,18 +132,14 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ## 6. Режим разработки
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\run-dev.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\run-dev.ps1
 ```
 
 Интерфейс перезагружается на лету, Rust-код пересобирается при изменении. В консоли видны логи и ошибки.
 
 ## 7. Передать другу
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\pack.ps1
-```
-
-Получится `Winland-share.zip` с готовым exe и установщиком: другу не нужны ни Node.js, ни Rust. Внутри архива есть своя короткая инструкция.
+Соберите установщик командой `npm run installer` и отправьте файл `Winland_<версия>_x64-setup.exe` из папки проекта. Другу не нужны ни Node.js, ни Rust: он просто запускает файл.
 
 ## 8. Удаление
 
@@ -126,7 +154,7 @@ powershell -ExecutionPolicy Bypass -File .\pack.ps1
 **Пропала панель задач Windows.** Запустите ярлык «Вернуть панель задач» или выполните:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\restore-taskbar.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\restore-taskbar.ps1
 ```
 
 Если и это не помогло, перезапустите проводник: Диспетчер задач → `Windows Explorer` → «Перезапустить».

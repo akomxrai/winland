@@ -54,7 +54,9 @@ static PAUSED: AtomicBool = AtomicBool::new(false);
 
 /// Глобальная комбинация открытия истории буфера.
 pub fn hotkey() -> Shortcut {
-    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyV)
+    crate::hotkeys::combo("clipboard")
+        .and_then(|text| text.parse().ok())
+        .unwrap_or_else(|| Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyV))
 }
 
 #[derive(Clone, Serialize)]
@@ -295,7 +297,7 @@ fn push(app: &AppHandle, captured: Captured) {
     };
 
     {
-        let mut items = state.items.lock().unwrap();
+        let mut items = state.items.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         // Дубликат: убираем старую запись (закреплённость сохраняем), новая встаёт наверх.
         let mut pinned = false;
         if let Some(pos) = items.iter().position(|i| i.hash == item.hash) {
@@ -317,7 +319,7 @@ fn push(app: &AppHandle, captured: Captured) {
 
 /// Если такая картинка уже есть — переносит её наверх и сообщает `true`.
 fn bump_existing(state: &ClipState, hash: u64) -> bool {
-    let mut items = state.items.lock().unwrap();
+    let mut items = state.items.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(pos) = items.iter().position(|i| i.hash == hash) {
         let mut it = items.remove(pos);
         it.time = now_ms();
@@ -347,7 +349,7 @@ fn evict(items: &mut Vec<Item>) {
 
 /// Запускает слежение за буфером.
 pub fn spawn(app: AppHandle) {
-    let _ = thread::Builder::new().name("clipboard".into()).spawn(move || {
+    crate::guard::supervise("clipboard", move || {
         let mut last = 0u32;
         loop {
             let seq = unsafe { GetClipboardSequenceNumber() };
@@ -355,7 +357,8 @@ pub fn spawn(app: AppHandle) {
                 last = seq;
                 if !PAUSED.load(Ordering::Relaxed) {
                     thread::sleep(Duration::from_millis(80)); // даём владельцу дозаписать все форматы
-                    if let Some(c) = capture() {
+                    // Битое содержимое буфера не должно ронять слежение.
+                    if let Some(c) = std::panic::catch_unwind(capture).ok().flatten() {
                         push(&app, c);
                     }
                 }
@@ -427,7 +430,7 @@ fn set_image(owner: Option<HWND>, path: &PathBuf) -> Result<(), String> {
 // ---------- команды ----------
 
 fn view(state: &ClipState) -> View {
-    let items = state.items.lock().unwrap();
+    let items = state.items.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut out: Vec<Item> = items.iter().filter(|i| i.pinned).cloned().collect();
     out.extend(items.iter().filter(|i| !i.pinned).cloned());
     View { items: out, paused: PAUSED.load(Ordering::Relaxed) }
@@ -442,7 +445,7 @@ pub fn clipboard_list(state: State<ClipState>) -> View {
 pub async fn clipboard_copy(app: AppHandle, id: u64) -> Result<(), String> {
     let (kind, text, path) = {
         let state = app.state::<ClipState>();
-        let items = state.items.lock().unwrap();
+        let items = state.items.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let it = items.iter().find(|i| i.id == id).ok_or("запись уже удалена")?;
         (it.kind, it.text.clone(), it.path.clone())
     };
@@ -459,7 +462,7 @@ pub async fn clipboard_copy(app: AppHandle, id: u64) -> Result<(), String> {
 #[tauri::command]
 pub fn clipboard_delete(app: AppHandle, state: State<ClipState>, id: u64) -> View {
     {
-        let mut items = state.items.lock().unwrap();
+        let mut items = state.items.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(pos) = items.iter().position(|i| i.id == id) {
             if let Some(p) = items.remove(pos).path {
                 let _ = std::fs::remove_file(p);
@@ -473,7 +476,7 @@ pub fn clipboard_delete(app: AppHandle, state: State<ClipState>, id: u64) -> Vie
 #[tauri::command]
 pub fn clipboard_pin(app: AppHandle, state: State<ClipState>, id: u64) -> View {
     {
-        let mut items = state.items.lock().unwrap();
+        let mut items = state.items.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(it) = items.iter_mut().find(|i| i.id == id) {
             it.pinned = !it.pinned;
         }
@@ -486,7 +489,7 @@ pub fn clipboard_pin(app: AppHandle, state: State<ClipState>, id: u64) -> View {
 #[tauri::command]
 pub fn clipboard_clear(app: AppHandle, state: State<ClipState>) -> View {
     {
-        let mut items = state.items.lock().unwrap();
+        let mut items = state.items.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         items.retain(|i| {
             if !i.pinned {
                 if let Some(p) = &i.path {
@@ -517,7 +520,7 @@ pub fn init(app: &AppHandle) {
         if let WindowEvent::Focused(false) = event {
             if w.is_visible().unwrap_or(false) {
                 let _ = w.hide();
-                *handle.state::<ClipState>().hidden_by_blur.lock().unwrap() = Some(Instant::now());
+                *handle.state::<ClipState>().hidden_by_blur.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
             }
         }
     });
@@ -533,7 +536,7 @@ pub fn toggle(app: &AppHandle) -> Result<(), String> {
         .state::<ClipState>()
         .hidden_by_blur
         .lock()
-        .unwrap()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .is_some_and(|t| t.elapsed() < REOPEN_GUARD);
     if just_hidden {
         return Ok(());

@@ -79,7 +79,7 @@ pub fn restore_all() {
 /// Explorer может снова показать панель (Win-клавиша, смена экрана, перезапуск проводника) —
 /// пока мы хотим её скрытой, прячем заново. Заодно следим, чтобы бар оставался «поверх всех».
 pub fn spawn_watchdog() {
-    thread::spawn(|| {
+    crate::guard::supervise("taskbar-watchdog", || {
         loop {
             thread::sleep(WATCHDOG_INTERVAL);
             crate::appbar::keep_on_top();
@@ -101,11 +101,8 @@ pub fn spawn_watchdog() {
 /// (`RunEvent::Exit` и `Drop` сторожа подключены в `lib.rs`.)
 /// Вызывать как можно раньше — из `main`.
 pub fn install_safety_hooks() {
-    let default_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        restore_all();
-        default_hook(info);
-    }));
+    // Panic-хук и фильтр нативных исключений (журнал `crash.log`, возврат панели при падении).
+    crate::guard::install();
 
     let _ = ctrlc::set_handler(|| {
         restore_all();

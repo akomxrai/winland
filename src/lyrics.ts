@@ -13,6 +13,7 @@ interface LrcLibItem {
   syncedLyrics?: string | null;
   plainLyrics?: string | null;
   instrumental?: boolean;
+  duration?: number;
 }
 
 const cache = new Map<string, Promise<Lyrics | null>>();
@@ -52,6 +53,16 @@ async function api(path: string, params: Record<string, string>): Promise<unknow
   return res.json();
 }
 
+/** Выбирает версию текста, ближайшую по длительности: чужая версия (другой микс) даёт сдвиг тайм-кодов. */
+function pickBest(list: LrcLibItem[] | null | undefined, durationSec: number): LrcLibItem | undefined {
+  if (!list?.length) return undefined;
+  const dist = (i: LrcLibItem) => (durationSec > 0 && typeof i.duration === "number" ? Math.abs(i.duration - durationSec) : 0);
+  const byDist = (a: LrcLibItem, b: LrcLibItem) => dist(a) - dist(b);
+  const synced = list.filter((i) => i.syncedLyrics).sort(byDist);
+  if (synced.length && (durationSec <= 0 || dist(synced[0]) <= 6)) return synced[0];
+  return list.filter((i) => i.plainLyrics).sort(byDist)[0] ?? synced[0];
+}
+
 async function lookup(artist: string, title: string, durationSec: number): Promise<Lyrics | null> {
   // На SoundCloud название часто «Исполнитель - Трек», а в artist — имя загрузившего.
   const candidates: Array<[string, string]> = [];
@@ -73,8 +84,7 @@ async function lookup(artist: string, title: string, durationSec: number): Promi
   for (const [a, t] of candidates) {
     try {
       const list = (await api("search", { q: `${a} ${t}`.trim() })) as LrcLibItem[] | null;
-      const best = list?.find((i) => i.syncedLyrics) ?? list?.find((i) => i.plainLyrics);
-      const hit = toLyrics(best);
+      const hit = toLyrics(pickBest(list, durationSec));
       if (hit) return hit;
     } catch {
       /* ignore */
@@ -85,7 +95,7 @@ async function lookup(artist: string, title: string, durationSec: number): Promi
 
 /** Текст песни с кэшем; `null` — не найден. */
 export function getLyrics(artist: string, title: string, durationMs: number): Promise<Lyrics | null> {
-  const key = `${artist}|${title}`.toLowerCase();
+  const key = `${artist}|${title}|${Math.round(durationMs / 1000)}`.toLowerCase();
   let p = cache.get(key);
   if (!p) {
     p = lookup(artist, title, durationMs / 1000);
@@ -111,4 +121,42 @@ export function currentIndex(lines: Line[], posSec: number): number {
     } else hi = mid - 1;
   }
   return ans;
+}
+
+// ---------- сдвиг текста относительно звука (на каждый трек отдельно) ----------
+const OFFSETS_KEY = "music.lyricOffsets";
+let offsets: Record<string, number> | null = null;
+
+function loadOffsets(): Record<string, number> {
+  if (!offsets) {
+    try {
+      offsets = JSON.parse(localStorage.getItem(OFFSETS_KEY) ?? "{}") as Record<string, number>;
+    } catch {
+      offsets = {};
+    }
+  }
+  return offsets;
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === OFFSETS_KEY) offsets = null; // другое окно поменяло сдвиг
+});
+
+/** Сдвиг текста в секундах: положительный — текст позже звука, отрицательный — раньше. */
+export function getOffset(key: string): number {
+  const v = loadOffsets()[key];
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+export function setOffset(key: string, seconds: number) {
+  const all = loadOffsets();
+  const v = Math.max(-10, Math.min(10, Math.round(seconds * 100) / 100));
+  if (v === 0) delete all[key];
+  else all[key] = v;
+  const keys = Object.keys(all);
+  for (const k of keys.slice(0, Math.max(0, keys.length - 200))) delete all[k];
+  try {
+    localStorage.setItem(OFFSETS_KEY, JSON.stringify(all));
+  } catch {
+    /* ignore */
+  }
 }

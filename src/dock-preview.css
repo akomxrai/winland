@@ -1,0 +1,37 @@
+/* Карточки предпросмотра окон. Миниатюры рисует DWM поверх области .thumb. */
+:root {
+  --md-sys-color-primary: #d0bcff;
+  --md-sys-color-surface: #141218;
+  --md-sys-color-surface-container-high: #2b2930;
+  --md-sys-color-on-surface: #e6e0e9;
+  --md-sys-color-on-surface-variant: #cac4d0;
+  --md-sys-color-outline: #938f99;
+  --md-sys-color-error: #f2b8b5;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+.row { display: flex; gap: 8px; padding: 8px; height: 100%; }
+.card {
+  position: relative; width: 216px; height: 168px; flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px;
+  border-radius: 12px; cursor: pointer;
+  background: color-mix(in srgb, var(--md-sys-color-surface) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline) 28%, transparent);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.4);
+  transition: border-color 0.2s var(--ease-out), background 0.2s var(--ease-out);
+  animation: pop 0.12s var(--ease-out);
+}
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+.card:hover { border-color: var(--md-sys-color-primary); background: var(--md-sys-color-surface-container-high); }
+.head { display: flex; align-items: center; gap: 6px; height: 20px; }
+.title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.x {
+  flex: none; width: 20px; height: 20px; padding: 0; border: none; border-radius: 6px; background: transparent; cursor: pointer;
+  color: var(--md-sys-color-on-surface-variant); font-size: 11px; opacity: 0;
+}
+.card:hover .x { opacity: 1; }
+.x:hover { background: var(--md-sys-color-error); color: #410e0b; }
+.thumb { flex: 1; min-height: 0; border-radius: 6px; }

@@ -40,7 +40,7 @@ pub fn dock_report_bounds(width: f64) {
 }
 
 pub fn spawn(app: AppHandle) {
-    thread::spawn(move || {
+    crate::guard::supervise("dock-autohide", move || {
         let (mut near, mut far) = (0u32, 0u32);
         // После сворачивания док раскрывается снова только когда курсор покинул горячую зону:
         // иначе курсор, замерший у нижнего края, гонял бы док туда-сюда.

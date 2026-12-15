@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { initTheme } from "./theme";
-import { Lyrics, currentIndex, getLyrics } from "./lyrics";
+import { Lyrics, currentIndex, getLyrics, getOffset, setOffset } from "./lyrics";
 
 interface Info {
   active: boolean;
@@ -35,6 +35,8 @@ let infoAt = 0;
 let prefs: Prefs = { style: "karaoke", size: 1, bar_line: false, only_soundcloud: false, fx: "sweep" };
 let lyrics: Lyrics | null = null;
 let lyricsKey = "";
+let lyricsDur = 0; // длительность трека, с которой искали текст
+let hold: { target: number; at: number } | null = null; // после нашей перемотки игнорируем устаревшую позицию плеера
 let lineEls: HTMLElement[] = [];
 let lineWords: { el: HTMLElement; from: number; to: number }[][] = [];
 let activeLine = -1;
@@ -45,7 +47,9 @@ const PAUSE = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColo
 
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const sec = String(s % 60).padStart(2, "0");
+  if (s >= 3600) return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${sec}`;
+  return `${Math.floor(s / 60)}:${sec}`;
 };
 
 function position(): number {
@@ -85,6 +89,7 @@ function paintInfo() {
 function buildLyrics() {
   const box = $("lyrics");
   box.replaceChildren();
+  box.classList.remove("isplain");
   lineEls = [];
   lineWords = [];
   activeLine = -1;
@@ -119,6 +124,7 @@ function buildLyrics() {
   } else if (lyrics.plain) {
     // Текст без таймкодов: просто прокручиваемый список.
     box.dataset.style = "list";
+    box.classList.add("isplain");
     for (const t of lyrics.plain) {
       const p = document.createElement("p");
       p.className = "ln plain" + (t.trim() ? "" : " blank");
@@ -142,9 +148,13 @@ async function loadLyrics() {
     lyricsKey = "";
     return buildLyrics();
   }
-  if (info.key === lyricsKey) return;
+  const durNow = Math.round(info.duration_ms / 1000);
+  // Длительность могла появиться уже после поиска: текст подбирают по ней, поэтому ищем заново.
+  if (info.key === lyricsKey && !(lyricsDur === 0 && durNow > 0)) return;
   const key = info.key;
   lyricsKey = key;
+  lyricsDur = durNow;
+  paintOffset();
   lyrics = null;
   $("lyrics").replaceChildren();
   note("Ищу текст…");
@@ -156,6 +166,7 @@ async function loadLyrics() {
 
 function highlight(idx: number) {
   if (idx === lastIdx || !lineEls.length) return;
+  const jump = lastIdx < 0 || Math.abs(idx - lastIdx) > 2; // после перемотки и при старте — без плавной прокрутки
   lastIdx = idx;
   lineEls.forEach((el, i) => {
     el.classList.toggle("cur", i === idx);
@@ -175,7 +186,7 @@ function highlight(idx: number) {
   const el = lineEls[Math.max(idx, 0)];
   if (!el || prefs.style === "single" || prefs.style === "subs") return;
   const frac = prefs.style === "list" ? 0.3 : 0.5;
-  box.scrollTo({ top: el.offsetTop - box.clientHeight * frac + el.clientHeight / 2, behavior: "smooth" });
+  box.scrollTo({ top: el.offsetTop - box.clientHeight * frac + el.clientHeight / 2, behavior: jump ? "auto" : "smooth" });
 }
 
 // Заливка слов: время строки делится между словами пропорционально их длине.
@@ -184,8 +195,11 @@ function fillWords(idx: number, posSec: number) {
   const lines = lyrics?.synced;
   if (!words || !lines || idx < 0) return;
   const start = lines[idx].t;
-  const next = lines[idx + 1]?.t ?? start + 4;
-  const span = Math.max(0.4, Math.min(next - start, 12) - 0.15);
+  const next = lines[idx + 1]?.t ?? start + 6;
+  // Время пения оцениваем по длине строки (~13 знаков в секунду): после строки может быть долгая пауза,
+  // и слова не должны «ползти» через всю паузу.
+  const sung = Math.min(14, Math.max(0.8, lines[idx].text.length * 0.075 + 0.35));
+  const span = Math.max(0.4, Math.min(next - start - 0.12, sung));
   const frac = Math.min(1, Math.max(0, (posSec - start) / span));
   for (const w of words) {
     const p = Math.min(1, Math.max(0, (frac - w.from) / (w.to - w.from)));
@@ -195,18 +209,69 @@ function fillWords(idx: number, posSec: number) {
 }
 
 // ---------- прогресс и кадры ----------
+let seekDrag: number | null = null; // доля, пока ползунок тянут
 function frame() {
-  const pos = position();
   const dur = info?.duration_ms ?? 0;
+  const pos = seekDrag !== null && dur > 0 ? seekDrag * dur : position();
   $("t-now").textContent = fmt(pos);
   $("t-total").textContent = dur > 0 ? fmt(dur) : "—:—";
   ($("seek-fill") as HTMLElement).style.width = dur > 0 ? `${(pos / dur) * 100}%` : "0%";
   if (lyrics?.synced) {
-    const idx = currentIndex(lyrics.synced, pos / 1000);
+    const t = pos / 1000 - getOffset(lyricsKey);
+    const idx = currentIndex(lyrics.synced, t);
     highlight(idx);
-    fillWords(idx, pos / 1000);
+    fillWords(idx, t);
   }
   requestAnimationFrame(frame);
+}
+
+// ---------- сдвиг текста ----------
+function paintOffset() {
+  const v = getOffset(lyricsKey);
+  $("off-val").textContent = `${v > 0 ? "+" : ""}${v.toFixed(2)} с`;
+}
+function nudgeOffset(delta: number) {
+  if (!lyricsKey) return;
+  setOffset(lyricsKey, getOffset(lyricsKey) + delta);
+  paintOffset();
+  lastIdx = -2;
+}
+
+// ---------- перемотка ----------
+function seekTo(ms: number) {
+  const now = performance.now();
+  hold = { target: ms, at: now };
+  if (info) {
+    info.position_ms = ms; // показываем новое место сразу, не дожидаясь ответа плеера
+    infoAt = now;
+  }
+  lastIdx = -2;
+  void invoke("media_control", { action: "seek", ms }).catch((e) => console.error("media_control:", e));
+}
+
+/** Принимает данные плеера: игнорирует устаревшую позицию после перемотки и сглаживает дрожание. */
+function acceptInfo(next: Info) {
+  const prev = info;
+  const now = performance.now();
+  const same = !!prev && prev.key === next.key;
+  if (hold && same) {
+    const expected = hold.target + (next.playing ? now - hold.at : 0);
+    if (Math.abs(next.position_ms - expected) <= 1500 || now - hold.at > 5000) hold = null;
+    else {
+      next.position_ms = Math.max(0, next.duration_ms > 0 ? Math.min(expected, next.duration_ms) : expected);
+      info = next;
+      infoAt = now;
+      return;
+    }
+  } else if (hold && !same) hold = null;
+
+  if (same && prev.playing && next.playing && seekDrag === null) {
+    const local = position();
+    const diff = next.position_ms - local;
+    if (Math.abs(diff) < 1200) next.position_ms = local + diff * 0.3; // плавная подстройка без скачков текста
+  }
+  info = next;
+  infoAt = now;
 }
 
 // ---------- настройки ----------
@@ -235,6 +300,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
   $("size-down").addEventListener("click", () => savePrefs({ size: Math.max(0.7, +(prefs.size - 0.1).toFixed(2)) }));
   $("size-up").addEventListener("click", () => savePrefs({ size: Math.min(1.8, +(prefs.size + 0.1).toFixed(2)) }));
+  $("off-down").addEventListener("click", () => nudgeOffset(-0.25));
+  $("off-up").addEventListener("click", () => nudgeOffset(0.25));
   $("bar-line").addEventListener("change", (e) => savePrefs({ bar_line: (e.target as HTMLInputElement).checked }));
   $("fx").addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-fx]");
@@ -245,13 +312,29 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("prev").addEventListener("click", ctl("prev"));
   $("play").addEventListener("click", ctl("play_pause"));
   $("next").addEventListener("click", ctl("next"));
-  $("seek").addEventListener("click", (e) => {
-    const dur = info?.duration_ms ?? 0;
-    if (dur <= 0) return;
-    const r = $("seek").getBoundingClientRect();
-    const ms = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dur);
-    void invoke("media_control", { action: "seek", ms });
+  // Перемотка: можно нажать или потянуть; значение уходит при отпускании кнопки мыши.
+  const seekEl = $("seek");
+  const fracAt = (e: PointerEvent) => {
+    const r = seekEl.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  };
+  seekEl.addEventListener("pointerdown", (e) => {
+    if ((info?.duration_ms ?? 0) <= 0) return;
+    seekEl.setPointerCapture(e.pointerId);
+    seekDrag = fracAt(e);
   });
+  seekEl.addEventListener("pointermove", (e) => {
+    if (seekDrag !== null) seekDrag = fracAt(e);
+  });
+  const endSeek = (e: PointerEvent) => {
+    if (seekDrag === null) return;
+    const dur = info?.duration_ms ?? 0;
+    const frac = e.type === "pointercancel" ? null : fracAt(e);
+    seekDrag = null;
+    if (frac !== null && dur > 0) seekTo(Math.round(frac * dur));
+  };
+  seekEl.addEventListener("pointerup", endSeek);
+  seekEl.addEventListener("pointercancel", endSeek);
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") void invoke("hide_music");
@@ -259,10 +342,9 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   await listen<Info>("media", (e) => {
     const prevKey = info?.key;
-    info = e.payload;
-    infoAt = performance.now();
+    acceptInfo(e.payload);
     paintInfo();
-    if (info.key !== prevKey || info.key !== lyricsKey) void loadLyrics();
+    if (info!.key !== prevKey || info!.key !== lyricsKey || (lyricsDur === 0 && info!.duration_ms > 0)) void loadLyrics();
   });
   await listen<string | null>("media-thumb", (e) => setCover(e.payload));
   await listen<Prefs>("media-prefs", (e) => {

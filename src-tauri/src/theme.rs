@@ -8,6 +8,7 @@ use std::{
     collections::BTreeMap,
     fs,
     path::PathBuf,
+    sync::{Mutex, OnceLock, PoisonError},
     thread,
     time::{Duration, SystemTime},
 };
@@ -45,6 +46,77 @@ pub struct ThemePayload {
     /// Цвета схемы Windows Terminal (ключи как в settings.json); во фронтенд не отдаётся.
     #[serde(skip)]
     pub terminal: BTreeMap<String, String>,
+}
+
+// ---------- свой цвет акцента ----------
+
+type Accent = Option<(u8, u8, u8)>;
+
+fn accent_file() -> Option<PathBuf> {
+    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("winland").join("accent.json"))
+}
+
+fn parse_hex(s: &str) -> Option<(u8, u8, u8)> {
+    let s = s.trim().trim_start_matches('#');
+    if s.len() != 6 || !s.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let v = u32::from_str_radix(s, 16).ok()?;
+    Some(((v >> 16) as u8, (v >> 8) as u8, v as u8))
+}
+
+/// Выбранный пользователем цвет; `None` — цвет берётся из обоев. Читается из `accent.json` при первом обращении.
+fn accent_cell() -> &'static Mutex<Accent> {
+    static CELL: OnceLock<Mutex<Accent>> = OnceLock::new();
+    CELL.get_or_init(|| {
+        let color = accent_file()
+            .and_then(|p| fs::read_to_string(p).ok())
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .and_then(|v| v.get("color").and_then(|c| c.as_str()).and_then(parse_hex));
+        Mutex::new(color)
+    })
+}
+
+fn current_accent() -> Accent {
+    *accent_cell().lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Выбранный цвет акцента (`#rrggbb`) или `null`, если тема строится по обоям.
+#[tauri::command]
+pub fn accent_get() -> Option<String> {
+    current_accent().map(|(r, g, b)| format!("#{r:02x}{g:02x}{b:02x}"))
+}
+
+/// Задаёт цвет акцента (`null` — вернуться к обоям). `save = false` — только показать (живой просмотр при перетаскивании).
+#[tauri::command]
+pub async fn accent_set(app: AppHandle, color: Option<String>, save: bool) -> Result<ThemePayload, String> {
+    let parsed = match color.as_deref() {
+        Some(c) => Some(parse_hex(c).ok_or_else(|| format!("неверный цвет: {c}"))?),
+        None => None,
+    };
+    *accent_cell().lock().unwrap_or_else(PoisonError::into_inner) = parsed;
+    if save {
+        if let Some(path) = accent_file() {
+            match parsed {
+                Some((r, g, b)) => {
+                    if let Some(dir) = path.parent() {
+                        let _ = fs::create_dir_all(dir);
+                    }
+                    fs::write(&path, format!("{{\"color\": \"#{r:02x}{g:02x}{b:02x}\"}}")).map_err(|e| e.to_string())?;
+                }
+                None => {
+                    let _ = fs::remove_file(&path);
+                }
+            }
+        }
+    }
+    let payload = tauri::async_runtime::spawn_blocking(build_theme).await.map_err(|e| e.to_string())?;
+    export_css(&app, &payload);
+    if save {
+        crate::terminal::sync(&payload.terminal);
+    }
+    let _ = app.emit("theme-changed", &payload);
+    Ok(payload)
 }
 
 // ---------- реестр ----------
@@ -172,19 +244,25 @@ pub fn build_theme() -> ThemePayload {
     let dark = apps_use_dark();
     let wallpaper = wallpaper_path();
 
-    let source = wallpaper
-        .as_ref()
-        .and_then(|p| match source_color(p) {
-            Ok(c) => Some(c),
-            Err(e) => {
-                eprintln!("[theme] не удалось прочитать обои {p:?}: {e}");
-                None
-            }
-        })
-        .unwrap_or_else(fallback_source);
+    // Свой цвет важнее обоев; для него берём насыщенную схему, чтобы выбранный оттенок был виден.
+    let accent = current_accent();
+    let source = match accent {
+        Some((r, g, b)) => Rgb::new(r, g, b),
+        None => wallpaper
+            .as_ref()
+            .and_then(|p| match source_color(p) {
+                Ok(c) => Some(c),
+                Err(e) => {
+                    eprintln!("[theme] не удалось прочитать обои {p:?}: {e}");
+                    None
+                }
+            })
+            .unwrap_or_else(fallback_source),
+    };
+    let variant = if accent.is_some() { Variant::Vibrant } else { Variant::TonalSpot };
 
     let theme = ThemeBuilder::with_source(source)
-        .variant(Variant::TonalSpot)
+        .variant(variant)
         .build();
     let scheme = if dark { &theme.schemes.dark } else { &theme.schemes.light };
     let vars = scheme_to_vars(scheme);
@@ -225,7 +303,7 @@ pub fn get_theme(app: AppHandle) -> ThemePayload {
 
 /// Фоновый опрос: смена файла обоев, его mtime или режима light/dark -> пересчёт и событие.
 pub fn spawn_watcher(app: AppHandle) {
-    thread::spawn(move || {
+    crate::guard::supervise("theme-watcher", move || {
         let key = || -> (Option<PathBuf>, Option<SystemTime>, bool) {
             let path = wallpaper_path();
             let mtime = path

@@ -83,7 +83,7 @@ fn layout_label(lang_id: u16) -> String {
 /// Опрос активного окна: заголовок + раскладка его потока. Окна нашего процесса пропускаются
 /// (бар, Control Center, лаунчер), чтобы клик по ним не затирал данные.
 pub fn spawn_active_window(app: AppHandle) {
-    thread::spawn(move || {
+    crate::guard::supervise("active-window", move || {
         let own_pid = std::process::id();
         let mut last_title = String::new();
         let mut last_layout = String::new();
@@ -115,12 +115,12 @@ pub fn spawn_active_window(app: AppHandle) {
             if let Some((title, layout)) = current {
                 if title != last_title {
                     last_title = title.clone();
-                    SNAPSHOT.lock().unwrap().title = title.clone();
+                    SNAPSHOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).title = title.clone();
                     let _ = app.emit("active-window", ActiveWindow { title });
                 }
                 if layout != last_layout {
                     last_layout = layout.clone();
-                    SNAPSHOT.lock().unwrap().layout = layout.clone();
+                    SNAPSHOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).layout = layout.clone();
                     let _ = app.emit("layout", Layout { code: layout });
                 }
             }
@@ -129,9 +129,26 @@ pub fn spawn_active_window(app: AppHandle) {
     });
 }
 
+/// Секунд с последнего ввода (мышь или клавиатура).
+pub fn idle_seconds() -> u32 {
+    use windows::Win32::{
+        System::SystemInformation::GetTickCount,
+        UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
+    };
+    let mut info = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    // SAFETY: структура инициализирована, `cbSize` задан, как требует API.
+    unsafe {
+        let _ = GetLastInputInfo(&mut info);
+        if info.dwTime == 0 {
+            return 0;
+        }
+        GetTickCount().wrapping_sub(info.dwTime) / 1000
+    }
+}
+
 /// Раз в секунду шлёт событие `stats` с CPU/RAM.
 pub fn spawn_stats(app: AppHandle) {
-    thread::spawn(move || {
+    crate::guard::supervise("stats", move || {
         let mut sys = System::new();
         // Первое измерение CPU недостоверно — прогреваем.
         sys.refresh_cpu_usage();
@@ -157,7 +174,7 @@ pub fn spawn_stats(app: AppHandle) {
 
 #[tauri::command]
 pub fn widgets_snapshot() -> Snapshot {
-    SNAPSHOT.lock().unwrap().clone()
+    SNAPSHOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 
 /// Последнее активное окно не нашего процесса (0 — пока не было).

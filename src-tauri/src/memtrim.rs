@@ -1,4 +1,4 @@
-//! Раз в минуту сбрасывает рабочий набор процесса оболочки и всех её дочерних процессов (WebView2):
+//! Раз в 5 минут сбрасывает рабочий набор процесса оболочки (дочерние процессы WebView2 не трогаем):
 //! неиспользуемые страницы уходят из оперативной памяти в файл подкачки/кэш и возвращаются сами при обращении.
 //! В диспетчере задач цифры падают в разы, а память освобождается для других программ.
 
@@ -14,11 +14,11 @@ use windows::Win32::{
 };
 
 pub fn spawn() {
-    let _ = thread::Builder::new().name("memtrim".into()).spawn(|| {
+    crate::guard::supervise("memtrim", || {
         thread::sleep(Duration::from_secs(20));
         loop {
             trim();
-            thread::sleep(Duration::from_secs(60));
+            thread::sleep(Duration::from_secs(300));
         }
     });
 }
@@ -54,7 +54,10 @@ fn trim() {
         }
     }
 
-    for pid in family {
+    // Процессы WebView2 не трогаем: после сброса их страниц интерфейс подвисает («не отвечает»).
+    // Сбрасываем только рабочий набор самой оболочки.
+    let _ = &family;
+    for pid in [me] {
         let Ok(handle) = (unsafe { OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA, false, pid) }) else { continue };
         unsafe {
             let _ = K32EmptyWorkingSet(handle);

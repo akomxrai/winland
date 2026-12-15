@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="/src/dashboard.css" />
+  </head>
+  <body>
+    <div class="editbar" id="editbar" hidden><span>Перетащите карточки в нужное место</span><button id="edit-reset">Сбросить</button><button id="edit-done" class="primary">Готово</button></div>
+    <main class="col" id="stage">
+      <section class="card" id="card-time" data-card="time">
+        <header><span class="title">Время за ПК</span><span class="meta mono" id="time-uptime"></span></header>
+        <div class="big mono" id="time-today">—</div>
+        <div class="bars" id="time-bars"></div>
+      </section>
+
+      <section class="card" id="card-weather" data-card="weather">
+        <header><span class="title">Погода</span><span class="meta" id="weather-city"></span></header>
+        <div class="weather-row">
+          <span class="wicon" id="weather-icon"></span>
+          <div>
+            <div class="big mono" id="weather-temp">—</div>
+            <div class="sub" id="weather-desc"></div>
+          </div>
+          <div class="wside mono" id="weather-side"></div>
+        </div>
+      </section>
+
+      <section class="card" id="card-github" data-card="github">
+        <header><span class="title">GitHub</span><span class="meta" id="gh-user"></span></header>
+        <div class="stats">
+          <div><div class="big mono" id="gh-today">—</div><div class="sub">сегодня</div></div>
+          <div><div class="big mono" id="gh-streak">—</div><div class="sub">дней подряд</div></div>
+          <div><div class="big mono" id="gh-year">—</div><div class="sub">за год</div></div>
+        </div>
+        <div class="heat" id="gh-heat"></div>
+        <div class="note" id="gh-note" hidden></div>
+      </section>
+
+      <section class="card" id="card-osu" data-card="osu">
+        <header><span class="title">osu!</span><span class="meta" id="osu-user"></span></header>
+        <div class="stats">
+          <div><div class="big mono" id="osu-global">—</div><div class="sub" id="osu-delta">мировой ранг</div></div>
+          <div><div class="big mono" id="osu-country">—</div><div class="sub">по стране</div></div>
+        </div>
+        <div class="note" id="osu-note" hidden></div>
+      </section>
+    </main>
+    <script type="module" src="/src/dashboard.ts"></script>
+  </body>
+</html>

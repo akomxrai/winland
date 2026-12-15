@@ -1,34 +1,17 @@
-//! Редкие всплывающие окна (Control Center, календарь, трей, погода, музыка) создаются по требованию
-//! и уничтожаются через `IDLE` после скрытия: каждое окно WebView2 держит свои процессы и десятки МБ.
-//! В `tauri.conf.json` у них стоит `"create": false`. Лаунчер, бар и док живут постоянно.
+//! Всплывающие окна (Control Center, календарь, трей, погода, музыка, буфер обмена, настройки, предпросмотр дока).
+//! В `tauri.conf.json` у них стоит `"create": false`: окна создаются в фоне сразу после запуска (`prewarm`)
+//! и больше не уничтожаются, поэтому открываются мгновенно. Цена: каждое окно WebView2 занимает несколько десятков МБ.
 
-use std::{
-    collections::HashMap,
-    sync::{Mutex, OnceLock},
-    thread,
-    time::{Duration, Instant},
-};
+use std::{thread, time::Duration};
 
 use tauri::{AppHandle, Manager, WebviewWindow, WebviewWindowBuilder};
 
-/// Окна, которые создаются лениво.
-const LAZY: &[&str] = &["control_center", "calendar", "tray_popup", "weather", "music", "clipboard"];
-/// Сколько скрытое окно живёт до уничтожения (повторное открытие за это время мгновенное).
-const IDLE: Duration = Duration::from_secs(45);
-
-fn seen() -> &'static Mutex<HashMap<String, Instant>> {
-    static SEEN: OnceLock<Mutex<HashMap<String, Instant>>> = OnceLock::new();
-    SEEN.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-fn touch(label: &str) {
-    seen().lock().unwrap().insert(label.to_string(), Instant::now());
-}
+/// Окна, которые создаются по описанию из конфигурации.
+const LAZY: &[&str] = &["control_center", "settings", "clipboard", "music", "calendar", "weather", "tray_popup", "dock_preview"];
 
 /// Возвращает окно, создавая его из `tauri.conf.json`, если его ещё нет.
 /// Вызывать из async-команд или потоков, но не из синхронных команд (на Windows это блокирует цикл событий).
 pub fn ensure(app: &AppHandle, label: &str) -> Result<WebviewWindow, String> {
-    touch(label);
     if let Some(win) = app.get_webview_window(label) {
         return Ok(win);
     }
@@ -52,27 +35,21 @@ pub fn ensure(app: &AppHandle, label: &str) -> Result<WebviewWindow, String> {
         "weather" => crate::weather::init(app),
         "music" => crate::media::init(app),
         "clipboard" => crate::clipboard::init(app),
+        "settings" => crate::settings_window::init(app),
         _ => {}
     }
     Ok(win)
 }
 
-/// Фоновый сторож: уничтожает давно скрытые всплывающие окна.
-pub fn spawn_janitor(app: AppHandle) {
-    let _ = thread::Builder::new().name("popup-janitor".into()).spawn(move || {
-        loop {
-            thread::sleep(Duration::from_secs(10));
-            for label in LAZY {
-                let Some(win) = app.get_webview_window(label) else { continue };
-                if win.is_visible().unwrap_or(false) {
-                    touch(label);
-                    continue;
-                }
-                let idle = seen().lock().unwrap().get(*label).is_none_or(|t| t.elapsed() >= IDLE);
-                if idle {
-                    let _ = win.destroy();
-                }
+/// Создаёт все всплывающие окна в фоне (скрытыми), чтобы первое открытие не ждало загрузки страницы.
+pub fn prewarm(app: AppHandle) {
+    let _ = thread::Builder::new().name("popup-prewarm".into()).spawn(move || {
+        thread::sleep(Duration::from_secs(3)); // даём бару и доку загрузиться первыми
+        for label in LAZY {
+            if let Err(e) = ensure(&app, label) {
+                eprintln!("[popup] не удалось подготовить окно {label}: {e}");
             }
+            thread::sleep(Duration::from_millis(250));
         }
     });
 }

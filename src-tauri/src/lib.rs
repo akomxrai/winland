@@ -5,12 +5,14 @@ mod calendar;
 mod calc;
 mod clipboard;
 mod control_center;
+mod dashboard;
 mod dock;
 mod dock_autohide;
 mod dock_model;
 mod fuzzy;
 mod gamemode;
 mod gamma;
+mod guard;
 mod icons;
 mod launcher;
 mod lnk;
@@ -27,6 +29,16 @@ mod tray_icons;
 mod tray_popup;
 mod weather;
 mod widgets;
+mod screentime;
+mod backup;
+mod update;
+mod settings_window;
+mod desktops;
+mod hotkeys;
+mod dockpreview;
+mod tiling;
+mod winfx;
+mod tools;
 
 use tauri::Manager;
 use tauri_plugin_global_shortcut::ShortcutState;
@@ -61,8 +73,7 @@ fn log_js(source: String, message: String) {
     eprintln!("[js:{source}] {message}");
 }
 
-/// Копирует настройки из папок прежнего названия (идентификатор `com.artem.tauri-app`, закрепы дока),
-/// если новых ещё нет. Старые папки остаются как резервная копия.
+/// Копирует настройки из папок прежнего названия (закрепы дока), если новых ещё нет. Старые папки остаются как резервная копия.
 fn migrate_old_data() {
     fn copy_dir(from: &std::path::Path, to: &std::path::Path) {
         if std::fs::create_dir_all(to).is_err() {
@@ -79,7 +90,7 @@ fn migrate_old_data() {
         }
     }
     let Some(appdata) = std::env::var_os("APPDATA").map(std::path::PathBuf::from) else { return };
-    for (old, new) in [("com.artem.tauri-app", "dev.winland.shell"), ("serpantinum-win", "winland")] {
+    for (old, new) in [("serpantinum-win", "winland")] {
         let (old, new) = (appdata.join(old), appdata.join(new));
         if old.is_dir() && !new.exists() {
             eprintln!("[migrate] {} -> {}", old.display(), new.display());
@@ -90,6 +101,11 @@ fn migrate_old_data() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // `winland.exe --restore-taskbar`: вернуть системную панель задач и выйти (ярлык установщика, деинсталлятор).
+    if std::env::args().any(|a| a == "--restore-taskbar") {
+        taskbar::restore_all();
+        return;
+    }
     // Только один экземпляр: второй (например, `tauri dev` при работающей установленной версии)
     // завершается сразу, до того как успеет скрыть панель задач или занять горячие клавиши.
     {
@@ -136,12 +152,15 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             log_js,
             theme::get_theme,
+            theme::accent_get,
+            theme::accent_set,
             control_center::toggle_control_center,
             control_center::hide_control_center,
             audio::mixer_get,
             audio::mixer_set_master,
             audio::mixer_set_app_volume,
             audio::mixer_set_app_mute,
+            audio::mixer_icon,
             gamma::set_night_light,
             taskbar::system_taskbar_hidden,
             taskbar::system_taskbar_set_hidden,
@@ -179,6 +198,36 @@ pub fn run() {
             clipboard::toggle_clipboard,
             clipboard::hide_clipboard,
             settings::settings_set,
+            dashboard::dashboard_get,
+            dashboard::dashboard_set,
+            dashboard::dashboard_edit,
+            backup::backup_export,
+            backup::backup_import,
+            update::update_check,
+            update::open_repo_url,
+            update::update_install,
+            update::github_profile,
+            tools::open_data_dir,
+            tools::open_crash_log,
+            tools::launch_tool,
+            settings_window::open_settings,
+            settings_window::close_settings,
+            desktops::desktops_get,
+            desktops::desktop_switch,
+            hotkeys::hotkeys_get,
+            hotkeys::hotkey_set,
+            dockpreview::preview_show,
+            dockpreview::preview_items,
+            dockpreview::preview_layout,
+            dockpreview::preview_hide_soon,
+            dockpreview::preview_keep,
+            dockpreview::preview_hide,
+            dockpreview::preview_activate,
+            dockpreview::preview_close_window,
+            winfx::winfx_get,
+            winfx::winfx_set,
+            dashboard::osu_profile,
+            screentime::screentime_get,
             settings::launcher_hotkey_set,
             settings::launcher_hotkey_capture,
             settings::open_system_settings,
@@ -194,6 +243,8 @@ pub fn run() {
             // Состояние дока — до создания страниц: их скрипты вызывают `dock_items` сразу при загрузке.
             // Настройки читаем до запуска потоков дока и игрового режима.
             settings::load(app.path().app_config_dir().ok());
+            dashboard::load(app.path().app_config_dir().ok());
+            hotkeys::load(app.path().app_config_dir().ok());
             app.manage(dock::Dock::load());
             // Страницы окон грузятся параллельно с setup и сразу зовут команды — состояние должно существовать до них.
             app.manage(tray_popup::PopupState::default());
@@ -251,6 +302,10 @@ pub fn run() {
                         if event.state() != ShortcutState::Pressed {
                             return;
                         }
+                        if let Some(action) = hotkeys::action_for(shortcut) {
+                            hotkeys::run(app, action);
+                            return;
+                        }
                         if *shortcut == clipboard::hotkey() {
                             // Окно истории может создаваться на лету — не в потоке событий.
                             let app = app.clone();
@@ -273,9 +328,12 @@ pub fn run() {
             dock::spawn_poller(app.handle().clone());
             gamemode::spawn(app.handle().clone());
             dock_autohide::spawn(app.handle().clone());
-            popup::spawn_janitor(app.handle().clone());
+            popup::prewarm(app.handle().clone());
             clipboard::spawn(app.handle().clone());
             memtrim::spawn();
+            screentime::spawn(app.path().app_config_dir().ok());
+            dashboard::spawn(app.handle().clone());
+            desktops::spawn(app.handle().clone());
 
             let handle = app.handle();
             theme::spawn_watcher(handle.clone());

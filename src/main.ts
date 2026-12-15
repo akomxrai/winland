@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { initDesktops } from "./desktops";
 import { initTheme } from "./theme";
 import { initMusicBar } from "./music-bar";
 import { WeatherState, describe, fetchWeather, formatTemp, iconSvg } from "./weather";
@@ -64,6 +65,11 @@ async function refreshWeather() {
   window.clearTimeout(weatherTimer);
   try {
     const st = await invoke<WeatherState>("weather_state");
+    if (!st.city.name) {
+      // Город не выбран: виджет-подсказка, по клику открывается окно погоды с поиском.
+      showWeather({ icon: "", temp: "Город", title: "Выберите город" });
+      return;
+    }
     const w = await fetchWeather(st.city);
     const d = describe(w.current.code, w.current.isDay);
     const view: WeatherView = {
@@ -116,7 +122,6 @@ const svg = (body: string) =>
   `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICONS = {
   wifi: svg('<path d="M2 9a15 15 0 0 1 20 0" /><path d="M5.5 12.5a10 10 0 0 1 13 0" /><path d="M9 16a5 5 0 0 1 6 0" /><circle cx="12" cy="19.5" r="1" fill="currentColor" />'),
-  ethernet: svg('<rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" />'),
   offline: svg('<path d="M2 9a15 15 0 0 1 20 0" /><path d="M5.5 12.5a10 10 0 0 1 13 0" /><path d="M9 16a5 5 0 0 1 6 0" /><path d="M3 3l18 18" />'),
   battery: (pct: number, charging: boolean) =>
     svg(`<rect x="2" y="7" width="17" height="10" rx="2" /><path d="M22 11v2" /><rect x="4" y="9" width="${Math.max(1, Math.round((pct / 100) * 13))}" height="6" rx="1" fill="currentColor" stroke="none" />${charging ? '<path d="m11 8-2 4h4l-2 4" stroke="var(--md-sys-color-surface)" />' : ""}`),
@@ -126,9 +131,11 @@ async function refreshTrayStatus() {
   try {
     const s = await invoke<TrayStatus>("tray_status");
     const net = $("tray-net");
-    net.innerHTML = s.network.kind === "wifi" ? ICONS.wifi : s.network.kind === "ethernet" ? ICONS.ethernet : ICONS.offline;
+    // Значок проводной сети (монитор) не показываем; Wi-Fi и «нет сети» остаются.
+    net.hidden = s.network.kind === "ethernet";
+    net.innerHTML = s.network.kind === "wifi" ? ICONS.wifi : ICONS.offline;
     net.classList.toggle("dim", !s.network.connected);
-    net.title = s.network.connected ? (s.network.kind === "wifi" ? "Wi-Fi подключён" : "Проводная сеть подключена") : "Нет подключения к сети";
+    net.title = s.network.connected ? "Wi-Fi подключён" : "Нет подключения к сети";
 
     const bat = $("tray-bat");
     if (s.battery) {
@@ -155,6 +162,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   initTray();
   initWeather();
   void initMusicBar();
+  void initDesktops();
 
   // Ошибки страницы — в консоль `tauri dev`.
   const report = (message: string) => void invoke("log_js", { source: "bar", message }).catch(() => {});

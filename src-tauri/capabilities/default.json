@@ -11,10 +11,14 @@
     "tray_popup",
     "weather",
     "music",
-    "clipboard"
+    "clipboard",
+    "dashboard",
+    "settings",
+    "dock_preview"
   ],
   "permissions": [
     "core:default",
+    "core:window:allow-start-dragging",
     "opener:default"
   ]
 }

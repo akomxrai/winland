@@ -27,7 +27,7 @@ pub fn init(app: &AppHandle) {
             if w.is_visible().unwrap_or(false) {
                 let _ = w.hide();
                 let state = handle.state::<CcState>();
-                *state.hidden_by_blur.lock().unwrap() = Some(Instant::now());
+                *state.hidden_by_blur.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
             }
         }
     });
@@ -45,7 +45,7 @@ pub async fn toggle_control_center(app: AppHandle) -> Result<(), String> {
         .state::<CcState>()
         .hidden_by_blur
         .lock()
-        .unwrap()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .is_some_and(|t| t.elapsed() < REOPEN_GUARD);
     if just_hidden {
         return Ok(());

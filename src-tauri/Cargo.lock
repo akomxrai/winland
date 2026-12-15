@@ -3841,25 +3841,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "winland"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "ctrlc",
- "image",
- "material-colors",
- "serde",
- "serde_json",
- "sysinfo",
- "tauri",
- "tauri-build",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-opener",
- "windows 0.62.2",
- "winreg 0.55.0",
-]
-
-[[package]]
 name = "tauri-build"
 version = "2.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5155,6 +5136,25 @@ name = "windows_x86_64_msvc"
 version = "0.52.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
+
+[[package]]
+name = "winland"
+version = "0.2.1"
+dependencies = [
+ "base64 0.22.1",
+ "ctrlc",
+ "image",
+ "material-colors",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-opener",
+ "windows 0.62.2",
+ "winreg 0.55.0",
+]
 
 [[package]]
 name = "winnow"

@@ -1,7 +1,7 @@
 // Музыкальный виджет в баре: обложка, название, кнопки; клик открывает полный плеер с текстом.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Lyrics, currentIndex, getLyrics } from "./lyrics";
+import { Lyrics, currentIndex, getLyrics, getOffset } from "./lyrics";
 
 interface Info {
   active: boolean;
@@ -66,7 +66,7 @@ function setCover(src: string | null) {
 function currentLine(): string | null {
   if (!prefs.bar_line || !info || !lyrics?.synced) return null;
   const pos = (info.position_ms + (info.playing ? performance.now() - infoAt : 0)) / 1000;
-  const i = currentIndex(lyrics.synced, pos);
+  const i = currentIndex(lyrics.synced, pos - getOffset(info.key));
   return i >= 0 ? lyrics.synced[i].text || "♪" : null;
 }
 

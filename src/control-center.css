@@ -47,7 +47,7 @@ html, body {
   border: 1px solid color-mix(in srgb, var(--md-sys-color-outline) 25%, transparent);
   background: color-mix(in srgb, var(--md-sys-color-surface) 90%, transparent);
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.4);
-  animation: pop 0.28s var(--ease-out);
+  animation: pop 0.14s var(--ease-out);
   transition: background 0.6s var(--ease-out);
 }
 @keyframes pop {
@@ -342,3 +342,48 @@ input[type="range"]:focus { outline: none; }
 @keyframes keypulse { 50% { opacity: 0.55; } }
 
 .about { margin: 4px 0 0; text-align: center; font-size: 11px; line-height: 1.4; color: var(--md-sys-color-outline); }
+
+.textfield {
+  width: 130px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline) 35%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest, #333) 70%, transparent);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  user-select: text;
+}
+.textfield:focus { border-color: var(--md-sys-color-primary); }
+.btns { display: flex; gap: 6px; flex-shrink: 0; }
+.btns [hidden] { display: none; }
+
+/* Шапка: заголовок и шестерёнка настроек Winland. */
+.gear {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; cursor: pointer;
+  background: transparent; color: var(--md-sys-color-on-surface-variant);
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+.gear:hover { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-primary); }
+.gear svg { transition: transform 0.6s var(--ease-out); }
+.gear:hover svg { transform: rotate(60deg); }
+.gear.spin svg { animation: gear-spin 0.7s var(--ease-out); }
+@keyframes gear-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+
+/* Вертикальный микшер: колонки с ползунками. */
+#apps-layout.on { color: var(--md-sys-color-primary); background: var(--md-sys-color-surface-container-high); }
+.apps-card.vertical { max-height: none; }
+.apps.vertical { flex-direction: row; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 0 0 6px; }
+.apps.vertical::-webkit-scrollbar { height: 6px; width: auto; }
+.apps.vertical .app { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 62px; flex: none; }
+.apps.vertical .app .body { display: contents; }
+.apps.vertical .app .line { order: 1; justify-content: center; }
+.apps.vertical .app .line .name { display: none; }
+.apps.vertical .app input[type="range"] { order: 2; width: 110px; height: 18px; margin: 46px -46px; transform: rotate(-90deg); flex: none; }
+.apps.vertical .app .avatar { order: 3; }
+.apps.vertical .app .mute { order: 4; }
+
+/* Иконки приложений в микшере. */
+.avatar img { width: 22px; height: 22px; object-fit: contain; pointer-events: none; }
+.avatar.has-icon { background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 80%, transparent); }

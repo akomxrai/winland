@@ -26,7 +26,7 @@ static HOTKEY: Mutex<Option<String>> = Mutex::new(None);
 
 /// Выбранная пользователем комбинация лаунчера.
 pub fn launcher_hotkey() -> Option<String> {
-    HOTKEY.lock().unwrap().clone()
+    HOTKEY.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -73,7 +73,7 @@ pub fn load(dir: Option<PathBuf>) {
     if let Some(s) = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str::<Stored>(&t).ok()) {
         DOCK_AUTOHIDE.store(s.dock_autohide, Ordering::Relaxed);
         GAME_MODE.store(s.game_mode, Ordering::Relaxed);
-        *HOTKEY.lock().unwrap() = s.launcher_hotkey.filter(|h| !h.trim().is_empty());
+        *HOTKEY.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = s.launcher_hotkey.filter(|h| !h.trim().is_empty());
     }
     let _ = FILE.set(file);
 }
@@ -143,9 +143,9 @@ pub fn settings_set(key: String, value: bool) -> Result<SettingsView, String> {
 #[tauri::command]
 pub fn launcher_hotkey_set(app: AppHandle, combo: String) -> Result<SettingsView, String> {
     let new = Some(combo.trim().to_string()).filter(|c| !c.is_empty());
-    let old = std::mem::replace(&mut *HOTKEY.lock().unwrap(), new);
+    let old = std::mem::replace(&mut *HOTKEY.lock().unwrap_or_else(std::sync::PoisonError::into_inner), new);
     if let Err(e) = crate::launcher::register_hotkeys(&app) {
-        *HOTKEY.lock().unwrap() = old;
+        *HOTKEY.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = old;
         let _ = crate::launcher::register_hotkeys(&app);
         return Err(e);
     }
