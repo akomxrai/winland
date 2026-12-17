@@ -1,6 +1,6 @@
 [package]
 name = "winland"
-version = "0.2.1"
+version = "0.2.2"
 description = "Winland — экспериментальный проект: кастомизация Windows 10/11 в духе Linux-десктопа"
 authors = ["Winland contributors"]
 edition = "2024"
@@ -82,6 +82,8 @@ windows = { version = "0.62", features = [
     "Win32_System_SystemInformation",
     # Типы EXCEPTION_POINTERS и SetUnhandledExceptionFilter (журнал падений)
     "Win32_System_Kernel",
+    # Модуль и смещение места падения в журнале (GetModuleHandleExW)
+    "Win32_System_LibraryLoader",
 ] }
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

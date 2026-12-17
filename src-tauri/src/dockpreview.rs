@@ -23,7 +23,7 @@ use windows::{
             DWM_THUMBNAIL_PROPERTIES, DWM_TNP_OPACITY, DWM_TNP_RECTDESTINATION, DWM_TNP_SOURCECLIENTAREAONLY, DWM_TNP_VISIBLE,
         },
         UI::WindowsAndMessaging::{
-            GetAncestor, GetForegroundWindow, GetWindowLongPtrW, GetWindowThreadProcessId, IsIconic, GA_ROOTOWNER, PostMessageW, SetForegroundWindow, SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE,
+            GetAncestor, GetForegroundWindow, GetWindowLongPtrW, GetWindowThreadProcessId, IsIconic, GA_ROOTOWNER, PostMessageW, SetForegroundWindow, SetWindowLongPtrW, ShowWindowAsync, GWL_EXSTYLE,
             SW_MINIMIZE, SW_RESTORE,
             WM_CLOSE, WS_EX_NOACTIVATE,
         },
@@ -228,25 +228,30 @@ pub fn preview_hide(app: AppHandle) {
 }
 
 /// Клик по карточке: если окно уже активно — свернуть его, иначе развернуть и переключиться на него.
+/// Работает в отдельном потоке и через `ShowWindowAsync`: обычный `ShowWindow` ждёт ответа чужого окна,
+/// и если то зависло, завис бы и интерфейс самого Winland.
 #[tauri::command]
 pub fn preview_activate(app: AppHandle, hwnd: isize) {
-    let target = HWND(hwnd as *mut c_void);
-    // SAFETY: дескриптор пришёл от нашего же списка окон; для закрывшегося окна вызовы просто ничего не делают.
-    unsafe {
-        let minimized = IsIconic(target).as_bool();
-        let fg = GetForegroundWindow();
-        // Если активно наше окно (предпросмотр/док), считаем активным то, что было активно до него.
-        let current = if fg.0.is_null() || is_ours(fg) { LAST_FG.load(Ordering::Relaxed) } else { root_of(fg).0 as isize };
-        if !minimized && current == root_of(target).0 as isize {
-            let _ = ShowWindow(target, SW_MINIMIZE);
-        } else {
-            if minimized {
-                let _ = ShowWindow(target, SW_RESTORE);
-            }
-            let _ = SetForegroundWindow(target);
-        }
-    }
+    crate::guard::trace("preview_activate");
     preview_hide(app);
+    let _ = thread::Builder::new().name("preview-activate".into()).spawn(move || {
+        let target = HWND(hwnd as *mut c_void);
+        // SAFETY: дескриптор пришёл от нашего же списка окон; для закрывшегося окна вызовы просто ничего не делают.
+        unsafe {
+            let minimized = IsIconic(target).as_bool();
+            let fg = GetForegroundWindow();
+            // Если активно наше окно (предпросмотр/док), считаем активным то, что было активно до него.
+            let current = if fg.0.is_null() || is_ours(fg) { LAST_FG.load(Ordering::Relaxed) } else { root_of(fg).0 as isize };
+            if !minimized && current == root_of(target).0 as isize {
+                let _ = ShowWindowAsync(target, SW_MINIMIZE);
+            } else {
+                if minimized {
+                    let _ = ShowWindowAsync(target, SW_RESTORE);
+                }
+                let _ = SetForegroundWindow(target);
+            }
+        }
+    });
 }
 
 /// Закрыть окно кнопкой на карточке (как крестик в заголовке).

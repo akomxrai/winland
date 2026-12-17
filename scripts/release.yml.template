@@ -22,13 +22,20 @@ jobs:
         with:
           workspaces: "src-tauri -> target"
       - run: npm ci
+      - name: Release notes
+        id: notes
+        shell: bash
+        run: |
+          f="docs/release-notes/${GITHUB_REF_NAME}.md"
+          if [ -f "$f" ]; then body="$(cat "$f")"; else body="Скачайте Winland_*_x64-setup.exe и запустите. Установленный Winland обновится сам (Настройки, Копия и обновления)."; fi
+          { echo "body<<EOF_NOTES"; echo "$body"; echo "EOF_NOTES"; } >> "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Winland ${{ github.ref_name }}"
-          releaseBody: "Скачайте Winland_*_x64-setup.exe и запустите. Установленный Winland обновится сам (Настройки, Копия и обновления)."
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
           args: --bundles nsis

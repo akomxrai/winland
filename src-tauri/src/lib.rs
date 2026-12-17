@@ -129,6 +129,7 @@ pub fn run() {
     }
 
     migrate_old_data();
+    guard::mark_start();
 
     // Каждое окно WebView2 по умолчанию тянет свой процесс рендера. Лимит заставляет окна делить процессы.
     // Переменная задаётся до создания первого окна (набор аргументов у всех окон должен совпадать).
@@ -339,6 +340,7 @@ pub fn run() {
             theme::spawn_watcher(handle.clone());
             widgets::spawn_active_window(handle.clone());
             widgets::spawn_stats(handle.clone());
+            guard::spawn_watchdog(handle.clone());
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -347,6 +349,7 @@ pub fn run() {
             // Неявный выход (закрылось последнее окно) блокируем; явный `app.exit(..)` из настроек проходит.
             tauri::RunEvent::ExitRequested { code, api, .. } if code.is_none() => api.prevent_exit(),
             tauri::RunEvent::Exit => {
+                guard::mark_clean_exit();
                 gamma::reset();
                 taskbar::restore_all();
             }

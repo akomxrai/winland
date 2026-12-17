@@ -22,7 +22,7 @@ use windows::{
         UI::WindowsAndMessaging::{
             EnumWindows, FindWindowExW, GW_OWNER, GWL_EXSTYLE, GetClassNameW, GetWindow,
             GetWindowLongPtrW, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
-            IsIconic, IsWindowVisible, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow,
+            IsIconic, IsWindowVisible, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindowAsync,
             WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
         },
     },
@@ -414,7 +414,10 @@ pub async fn dock_icon(dock: State<'_, Dock>, path: String) -> Result<Option<Str
 
 /// Клик по иконке: не запущено — запускаем; активно — сворачиваем; иначе разворачиваем и фокусируем.
 #[tauri::command]
-pub fn dock_activate(app: AppHandle, dock: State<Dock>, id: String) -> Result<(), String> {
+pub async fn dock_activate(app: AppHandle, dock: State<'_, Dock>, id: String) -> Result<(), String> {
+    crate::guard::trace(&format!("dock_activate {id}"));
+    // `async`: команда идёт не в главном потоке, а `ShowWindowAsync` не ждёт ответа чужого окна —
+    // иначе зависшее приложение подвесило бы весь интерфейс Winland.
     let pins = dock.pins.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
     let (item, hwnds) = {
         let mut live = dock.live.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -433,11 +436,11 @@ pub fn dock_activate(app: AppHandle, dock: State<Dock>, id: String) -> Result<()
         let active = active_window();
         unsafe {
             if active != 0 && hwnds.contains(&active) {
-                let _ = ShowWindow(HWND(active as *mut std::ffi::c_void), SW_MINIMIZE);
+                let _ = ShowWindowAsync(HWND(active as *mut std::ffi::c_void), SW_MINIMIZE);
             } else {
                 let target = HWND(hwnds[0] as *mut std::ffi::c_void);
                 if IsIconic(target).as_bool() {
-                    let _ = ShowWindow(target, SW_RESTORE);
+                    let _ = ShowWindowAsync(target, SW_RESTORE);
                 }
                 let _ = SetForegroundWindow(target);
             }
